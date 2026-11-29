@@ -118,6 +118,8 @@ flutter:
     - assets/images/
     - assets/images/games/
     - assets/translations/
+    # Same-age reference ranges for the fitness mini tests (empty until filled in).
+    - assets/norms/
     # App 圖示 picker previews (256px; the full-size sources next to them are not bundled).
     - assets/app_icon/preview/
     - assets/map_styles/

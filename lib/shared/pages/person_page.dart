@@ -26,6 +26,7 @@ import 'package:silversole/shared/widgets/app_card.dart';
 import 'package:silversole/shared/widgets/delete_account_tile.dart';
 import 'package:silversole/shared/widgets/privacy_policy_link.dart';
 import 'package:silversole/shared/widgets/settings_row.dart';
+import 'package:silversole/shared/widgets/fitness/fitness_profile_editor.dart';
 
 import '../../core/error/result.dart';
 import '../providers/auth_provider.dart';
@@ -176,6 +177,8 @@ class _PersonPageState extends ConsumerState<PersonPage> {
                 ],
               ),
             ),
+            // 同齡參考範圍用的出生年與性別：選填，只存在這支手機。
+            const AppCard(child: FitnessProfileEditor()),
             SettingsGroup(
               title: 'my_insoles'.tr(),
               children: [
