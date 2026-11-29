@@ -874,12 +874,37 @@ focus_area_rhythm,Practise a steady rhythm,練穩定的節奏
 focus_area_left_right,Practise left-right balance,練左右平均
 focus_area_steadiness,Practise standing steady,練站穩
 focus_area_rearfoot_heavy,Practise pushing off the forefoot,練前腳掌出力
+explain_steps_down,Main basis: {value} steps a day on average (usually {baseline}); about {pct}% fewer,主要依據：每天平均 {value} 步，平常 {baseline} 步，少了約 {tenths} 成
+explain_steps_up,Main basis: {value} steps a day on average (usually {baseline}); about {pct}% more,主要依據：每天平均 {value} 步，平常 {baseline} 步，多了約 {tenths} 成
+explain_steps_down_few,Main basis: {value} steps a day on average (usually {baseline}); {diff} fewer,主要依據：每天平均 {value} 步，平常 {baseline} 步，少了 {diff} 步
+explain_steps_up_few,Main basis: {value} steps a day on average (usually {baseline}); {diff} more,主要依據：每天平均 {value} 步，平常 {baseline} 步，多了 {diff} 步
+explain_cadence_down,Main basis: {value} steps a minute (usually {baseline}); {diff} fewer,主要依據：步頻每分鐘 {value} 步，平常 {baseline} 步，少了 {diff} 步
+explain_cadence_up,Main basis: {value} steps a minute (usually {baseline}); {diff} more,主要依據：步頻每分鐘 {value} 步，平常 {baseline} 步，多了 {diff} 步
+explain_symmetry_down,Main basis: left-right balance {value}% (usually {baseline}%); {diff} points lower,主要依據：左右平衡 {value}%，平常 {baseline}%，少了 {diff} 個百分點
+explain_symmetry_up,Main basis: left-right balance {value}% (usually {baseline}%); {diff} points higher,主要依據：左右平衡 {value}%，平常 {baseline}%，多了 {diff} 個百分點
+explain_stride_cv_up,Main basis: step timing variation {value}% (usually {baseline}%); {diff} points higher,主要依據：每步時間差異 {value}%，平常 {baseline}%，多了 {diff} 個百分點
+explain_stride_cv_down,Main basis: step timing variation {value}% (usually {baseline}%); {diff} points lower,主要依據：每步時間差異 {value}%，平常 {baseline}%，少了 {diff} 個百分點
+explain_double_support_up,Main basis: time on both feet {value}% (usually {baseline}%); {diff} points higher,主要依據：雙腳同時著地 {value}%，平常 {baseline}%，多了 {diff} 個百分點
+explain_double_support_down,Main basis: time on both feet {value}% (usually {baseline}%); {diff} points lower,主要依據：雙腳同時著地 {value}%，平常 {baseline}%，少了 {diff} 個百分點
+explain_weeks, for {weeks} weeks in a row now,，已經 {weeks} 週
+explain_foot_rear,Main basis: heel load {rear}% in the {date} foot check,主要依據：{date} 健檢腳跟受力 {rear}%
+focus_coach_title,This week's practice,這週建議練
+focus_coach_go,Play {},去玩 {}
+focus_coach_none,Everything is within your usual range this week. Keep moving at your usual pace.,這週各項都在平常範圍，照平常的節奏動就好
+focus_coach_improved,{} improved after {} weeks of practice; back in your usual range,{} 已改善：練了 {} 週，回到平常範圍
+focus_game_walkgroup,Group Walk,揪團健走
+focus_game_bike,Chu Bike,粗哥腳踏車
+focus_game_canoe,Chu Canoe,粗哥獨木舟
+focus_game_fish,Chu Fish Catch,粗哥接魚
+focus_game_ski,Chu Ski,粗哥滑雪
+focus_game_hop,Chu Hop,粗哥跑跑
+focus_game_rhythm,Rhythm Steps,節奏踩踩
 fit_title,Fitness mini tests,體適能小測驗
-fit_entry_sub,"Counted by your soles, compared with a same-age range",鞋墊自動幫你數，對照同齡參考範圍
+fit_entry_sub,Counted by your soles and compared with a same-age range,鞋墊自動幫你數，對照同齡參考範圍
 fit_hub_intro,Three short tests. Your soles do the counting.,三個小測驗，鞋墊自動幫你數。
 fit_test_chair,30-second chair stand,30 秒椅子坐立
 fit_test_chair_desc,How many times you stand up fully from the chair in 30 seconds,30 秒內，從椅子坐到完全站起來幾次
-fit_test_oneleg,"Single-leg stand, eyes open",開眼單足立
+fit_test_oneleg,Single-leg stand (eyes open),開眼單足立
 fit_test_oneleg_desc,How many seconds you can stand on one foot (needs both soles),單腳站著能撐幾秒（要兩隻鞋墊）
 fit_test_march,2-minute march in place,2 分鐘原地踏步
 fit_test_march_desc,How many times your right foot lands in 2 minutes,2 分鐘內，右腳踩地幾次
@@ -888,7 +913,7 @@ fit_value_seconds,{} s,{} 秒
 fit_not_tested,Not tested yet,還沒測過
 fit_last_in_list,Last: {},上次：{}
 fit_safety,Keep a sturdy chair or a wall within reach to hold on to. Stop if you feel dizzy or unwell.,旁邊放一張穩固的椅子或靠近牆，可以隨時扶。覺得頭暈、不舒服就停。
-fit_start,"Got it, start",知道了，開始
+fit_start,Got it and start,知道了，開始
 fit_go,Go!,開始！
 fit_chair_sit,Sit still,請坐好，不要動
 fit_chair_stand,Stand still,請站好，不要動
@@ -902,35 +927,41 @@ fit_oneleg_between,First foot done. Switch to the other foot.,這隻腳量好了
 fit_oneleg_switch,Switch foot,換另一隻腳
 fit_oneleg_skip,Skip this foot,這隻腳先不做
 fit_oneleg_both_needed,This test needs both soles connected.,開眼單足立要兩隻鞋墊都連上才能做。
-fit_oneleg_best_note,"Each foot once, the better one counts: {}.",左右腳各量一次，取較好的：{}。
+fit_oneleg_best_note,Each foot once; the better one counts: {}.,左右腳各量一次，取較好的：{}。
 fit_oneleg_cap_note,Timing stops at {} seconds.,最多計到 {} 秒。
 fit_march_running,March in place. Your soles count right-foot steps.,原地踏步，鞋墊數右腳踩地
 fit_march_note,Soles count foot landings only. They cannot measure knee height.,鞋墊只數踩地次數，量不到抬膝高度。
-fit_march_norm_note,"The reference counts a step only when the knee reaches a set height. Soles count foot landings only, so the number may be higher than the true count.",常模是抬膝到規定高度才算一次；鞋墊只數踩地次數，數字可能比實際偏多。
-fit_single_sole_note,"Only one sole is connected, so this counts that foot.",只連了一隻鞋墊，這次數的是那隻腳的踩地次數。
+fit_march_norm_note,The reference counts a step only when the knee reaches a set height. Soles count foot landings only; the number may be higher than the true count.,常模是抬膝到規定高度才算一次；鞋墊只數踩地次數，數字可能比實際偏多。
+fit_single_sole_note,Only one sole is connected; this counts that foot.,只連了一隻鞋墊，這次數的是那隻腳的踩地次數。
 fit_seconds_left,{} s left,剩 {} 秒
 fit_result_title,Your result,這次的結果
 fit_result_last,Last time: {},上次：{}
 fit_result_first,This is your first record.,這是第一次紀錄。
-fit_signal_lost,"The signal dropped during the test, so the number may be low.",測的時候訊號中斷過，數字可能偏低。
+fit_signal_lost,The signal dropped during the test; the number may be low.,測的時候訊號中斷過，數字可能偏低。
 fit_again,Test again,再測一次
 fit_back,Back to the tests,回到小測驗
 fit_stop,Stop,中止
 fit_abort_title,Stop this test?,中止這次測驗？
 fit_abort_text,The numbers so far will not be saved.,目前的數字不會存下來。
 fit_abort_confirm,Stop,中止
-fit_fail_no_data,"No sole data came in. Make sure the soles are connected, then try again.",沒收到鞋墊資料。確認鞋墊有連上，再測一次。
-fit_fail_too_little,"Sitting and standing loads were too close to tell apart. Make sure the soles are worn flat, then try again.",坐著和站著的負重分不出來。確認鞋墊穿平整，再測一次。
-fit_fail_no_lift,"No foot lift was detected. Make sure both soles are connected, then try again.",沒偵測到抬腳。確認兩隻鞋墊都連上，再測一次。
+fit_fail_no_data,No sole data came in. Make sure the soles are connected and try again.,沒收到鞋墊資料。確認鞋墊有連上，再測一次。
+fit_fail_too_little,Sitting and standing loads were too close to tell apart. Make sure the soles are worn flat and try again.,坐著和站著的負重分不出來。確認鞋墊穿平整，再測一次。
+fit_fail_no_lift,No foot lift was detected. Make sure both soles are connected and try again.,沒偵測到抬腳。確認兩隻鞋墊都連上，再測一次。
 fit_retry,Try again,再試一次
 fit_norm_label,Same-age reference range: {},同齡參考範圍：{}
 fit_band_low,Lower,偏低
 fit_band_typical,Typical,一般
 fit_band_high,Higher,偏高
 fit_norm_need_profile,Add your birth year and sex to compare with a same-age reference range,填出生年和性別，就能對照同齡參考範圍
-fit_norm_none,"The same-age reference range for this test is being prepared. For now, compare with your own records.",這項的同齡參考範圍整理中，先看自己的紀錄
-fit_norm_skipped,"You chose not to say, so this is not compared with a same-age range.",你選了不想說，這項不對照同齡參考範圍
+fit_norm_none,The same-age reference range for this test is being prepared. For now compare with your own records.,這項的同齡參考範圍整理中，先看自己的紀錄
+fit_norm_skipped,You chose not to say; this is not compared with a same-age range.,你選了不想說，這項不對照同齡參考範圍
 fit_norm_self_only,This test is compared with your own records only for now.,這項目前只跟自己比
+fit_norm_basis,Basis: {}; same-age {} aged {}–{}; median {},依據：{}，同齡{} {}–{} 歲中位數 {}
+fit_norm_src_chiayi,Chiayi community-dwelling older adults norms ({}),嘉義社區長者常模（{}）
+fit_norm_src_generic,Norms ({}),常模（{}）
+fit_norm_src_plain,Reference norms,常模
+fit_norm_sex_male,males,男性
+fit_norm_sex_female,females,女性
 fit_profile_title,Same-age reference range,同齡參考範圍
 fit_profile_optional,Optional,選填
 fit_profile_birth_year,Birth year,出生年
@@ -940,4 +971,4 @@ fit_sex_male,Male,男
 fit_sex_female,Female,女
 fit_sex_undisclosed,Prefer not to say,不想說
 fit_profile_hint,Only used to compare with a same-age reference range. Stored on this phone.,只用來對照同齡參考範圍，存在這支手機。
-fit_demo_banner,"Demo motion (developer mode, no sole connected)",範例動作（開發者模式，沒有接鞋墊）
+fit_demo_banner,Demo motion (developer mode and no sole connected),範例動作（開發者模式，沒有接鞋墊）

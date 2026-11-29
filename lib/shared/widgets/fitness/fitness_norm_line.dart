@@ -13,6 +13,37 @@ String fitnessBandLabel(NormBand b) => switch (b) {
   NormBand.high => 'fit_band_high'.tr(),
 };
 
+/// Finds the small basis line under the band.
+const fitnessNormBasisKey = ValueKey('fitness_norm_basis');
+
+/// "依據：嘉義社區長者常模（Healthcare 2024），同齡女性 65–69 歲中位數 17 次",
+/// every part read from [norm].
+String fitnessNormBasis(FitnessNorm norm) {
+  final cite = norm.citation;
+  final source = cite == null
+      ? 'fit_norm_src_plain'.tr()
+      : (norm.isChiayi ? 'fit_norm_src_chiayi' : 'fit_norm_src_generic').tr(
+          args: [cite],
+        );
+  final median = norm.p50 == norm.p50.roundToDouble()
+      ? norm.p50.round().toString()
+      : norm.p50.toStringAsFixed(1);
+  return 'fit_norm_basis'.tr(
+    args: [
+      source,
+      (norm.sex == FitnessSex.male
+              ? 'fit_norm_sex_male'
+              : 'fit_norm_sex_female')
+          .tr(),
+      '${norm.ageMin}',
+      '${norm.ageMax}',
+      (norm.unit == 'count' ? 'fit_value_times' : 'fit_value_seconds').tr(
+        args: [median],
+      ),
+    ],
+  );
+}
+
 /// The one line under a result: 同齡參考範圍 偏低／一般／偏高, or why there
 /// is none. Tapping the "fill in" line opens the profile sheet.
 class FitnessNormLine extends ConsumerWidget {
@@ -34,10 +65,28 @@ class FitnessNormLine extends ConsumerWidget {
     final style = context.textTheme.titleMedium;
     switch (lookup.status) {
       case NormStatus.compared:
-        return Text(
-          'fit_norm_label'.tr(args: [fitnessBandLabel(lookup.band!)]),
-          style: style?.copyWith(color: context.accent),
-          textAlign: TextAlign.center,
+        final norm = lookup.norm;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'fit_norm_label'.tr(args: [fitnessBandLabel(lookup.band!)]),
+              style: style?.copyWith(color: context.accent),
+              textAlign: TextAlign.center,
+            ),
+            if (norm != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  fitnessNormBasis(norm),
+                  key: fitnessNormBasisKey,
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+          ],
         );
       case NormStatus.needProfile:
         return InkWell(

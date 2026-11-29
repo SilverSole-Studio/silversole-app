@@ -7,6 +7,10 @@ import 'package:silversole/core/fitness/fitness_types.dart';
 /// checked sources, each entry carrying its own `source` and `level`.
 const kFitnessNormsAsset = 'assets/norms/fitness_norms.json';
 
+final _citation = RegExp(
+  r'\.\s+([A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+)*)\s+(\d{4});',
+);
+
 /// One age-sex group of one test.
 ///
 /// ```json
@@ -44,6 +48,16 @@ class FitnessNorm {
   final String level;
 
   bool covers(int age) => age >= ageMin && age <= ageMax;
+
+  /// The short "journal year" of [source] ("Healthcare 2024"), read from the
+  /// text that follows the author list; null when the source has none.
+  String? get citation {
+    final m = _citation.firstMatch(source);
+    return m == null ? null : '${m[1]} ${m[2]}';
+  }
+
+  /// A group study of Chiayi county residents, by the text the source gives.
+  bool get isChiayi => source.contains('嘉義');
 
   /// Null when the entry is not usable (unknown test or sex, missing number).
   static FitnessNorm? tryFromJson(Object? json) {

@@ -17,6 +17,8 @@ class FocusFinding {
     this.metric,
     this.score,
     this.grade,
+    this.value,
+    this.baseline,
     this.weeksLow = 1,
   });
 
@@ -32,6 +34,14 @@ class FocusFinding {
   /// That measure's grade in the latest graded week (D or E); null for
   /// [FocusArea.rearfootHeavy].
   final MobilityGrade? grade;
+
+  /// That measure's value in the latest graded week, in the measure's own
+  /// units (see [MetricScore.value]); null for [FocusArea.rearfootHeavy].
+  final double? value;
+
+  /// The wearer's usual for that measure, the baseline that week was compared
+  /// with (see [MetricScore.baseline]); null for [FocusArea.rearfootHeavy].
+  final double? baseline;
 
   /// How many graded weeks in a row, the latest included, the measure was D
   /// or E. 1 for [FocusArea.rearfootHeavy].
@@ -79,6 +89,8 @@ List<FocusFinding> detectWeaknesses({
         metric: score.metric,
         score: score.score,
         grade: score.grade,
+        value: score.value,
+        baseline: score.baseline,
         weeksLow: _weeksLow(graded, score.metric),
       );
       final other = found[area];
