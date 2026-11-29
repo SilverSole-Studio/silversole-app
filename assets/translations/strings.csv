@@ -869,3 +869,8 @@ foot_check_offline_title,Sole not connected,鞋墊沒連上
 foot_check_offline_body,Make sure the sole is charged and nearby.,請確認鞋墊有電，放在身邊
 foot_check_reconnect,Reconnect,重新連線
 ble_turn_on,Turn on Bluetooth,打開藍牙
+focus_area_walk_more,Walk a little more,多走一點
+focus_area_rhythm,Practise a steady rhythm,練穩定的節奏
+focus_area_left_right,Practise left-right balance,練左右平均
+focus_area_steadiness,Practise standing steady,練站穩
+focus_area_rearfoot_heavy,Practise pushing off the forefoot,練前腳掌出力
