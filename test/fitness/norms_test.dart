@@ -6,7 +6,7 @@ import 'package:silversole/core/fitness/fitness_types.dart';
 import 'package:silversole/core/fitness/norms.dart';
 
 // Test fixture only: these numbers are made up for the tests and are not
-// norms. The shipped assets/norms/fitness_norms.json is an empty list.
+// norms. The shipped norms are tested against the real file below.
 Map<String, Object?> row(
   String test,
   String sex,
@@ -46,10 +46,37 @@ NormLookup look(
 }) => norms.lookup(test: t, value: v, age: age, sex: sex);
 
 void main() {
-  test('the shipped file is an empty list', () {
+  // The shipped norms are Wang et al., Healthcare 2024;12(2):213 (table 4),
+  // parsed straight from the Europe PMC full text: every row must load, and
+  // both tests must cover 65–84 for both sexes in five-year groups.
+  test('the shipped file loads in full and covers 65–84 for both sexes', () {
     final raw = File('assets/norms/fitness_norms.json').readAsStringSync();
-    expect(jsonDecode(raw), isEmpty);
-    expect(FitnessNorms.parse(raw).entries, isEmpty);
+    final rows = jsonDecode(raw) as List;
+    final shipped = FitnessNorms.parse(raw);
+    expect(shipped.entries, hasLength(rows.length));
+    for (final e in shipped.entries) {
+      expect(e.source, contains('Healthcare 2024'));
+      expect(e.level, '【原文】');
+    }
+    for (final t in [FitnessTest.chairStand, FitnessTest.march]) {
+      for (final sex in [FitnessSex.male, FitnessSex.female]) {
+        for (final age in [65, 69, 70, 74, 75, 79, 80, 84]) {
+          expect(shipped.find(t, sex, age), isNotNull, reason: '$t $sex $age');
+        }
+      }
+    }
+    // Spot check against the paper: men 75–79 chair stand P30 13.7, P70 20.
+    NormBand? band(double v) => shipped
+        .lookup(
+          test: FitnessTest.chairStand,
+          value: v,
+          age: 77,
+          sex: FitnessSex.male,
+        )
+        .band;
+    expect(band(13.6), NormBand.low);
+    expect(band(20), NormBand.typical);
+    expect(band(20.5), NormBand.high);
   });
 
   group('bands', () {
