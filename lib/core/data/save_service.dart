@@ -24,7 +24,11 @@ enum LocalSavableKey {
   aiMissionsConsent('ai_missions_consent'),
   aiMissionsFailedDay('ai_missions_failed_day'),
   fakeSubscription('fake_subscription'),
-  diamondExercise('diamond_exercise');
+  diamondExercise('diamond_exercise'),
+  // Per-wearer percentile estimator and personalised activity head (lib/core/
+  // personal/); on the phone only, never uploaded.
+  personalNorm('personal_norm'),
+  personalHead('personal_head');
 
   const LocalSavableKey(this.value);
 

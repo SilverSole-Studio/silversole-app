@@ -37,7 +37,26 @@ class ConvNet {
   /// Runs the network on [x] (`x[channel][time]`, every channel the same
   /// length). Returns the flattened last tensor: one value per frame for a
   /// per-frame model, one per class for a classifier.
-  List<double> run(List<List<double>> x) {
+  List<double> run(List<List<double>> x) => _forward(x, stopAfterGap: false);
+
+  /// Runs the network up to and including its `gap` layer and returns that
+  /// vector (the embedding a classifier head works on). Throws if the model
+  /// has no `gap` layer.
+  List<double> embed(List<List<double>> x) => _forward(x, stopAfterGap: true);
+
+  /// Weights of the last `linear` layer: `w[out * inCh + in]` and `b[out]`
+  /// (copies). Used by personalisation to rebuild the head's logits.
+  ({Float64List w, Float64List b, int inCh, int outCh}) get head {
+    final l = _layers.lastWhere((l) => l.type == 'linear');
+    return (
+      w: Float64List.fromList(l.w),
+      b: Float64List.fromList(l.b),
+      inCh: l.inCh,
+      outCh: l.outCh,
+    );
+  }
+
+  List<double> _forward(List<List<double>> x, {required bool stopAfterGap}) {
     final t0 = x.first.length;
     var cur = _Tensor(x.length, t0, Float64List(x.length * t0));
     for (var c = 0; c < x.length; c++) {
@@ -48,8 +67,16 @@ class ConvNet {
         cur.data[c * t0 + t] = x[c][t];
       }
     }
+    var sawGap = false;
     for (final l in _layers) {
       cur = l.apply(cur);
+      if (stopAfterGap && l.type == 'gap') {
+        sawGap = true;
+        break;
+      }
+    }
+    if (stopAfterGap && !sawGap) {
+      throw StateError('model has no gap layer');
     }
     return cur.data;
   }
