@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:silversole/core/pressure_ai/pressure_points.dart';
 import 'package:silversole/core/theme/app_palette.dart';
 
 /// Renders a pair of feet as interpolated plantar-pressure heat maps, in the
@@ -39,6 +40,17 @@ enum FootView {
   bool get showsRight => this != FootView.left;
 }
 
+/// How the heat field is built.
+enum HeatmapMode {
+  /// One Gaussian blob per FSR (3 sensors per foot). The default.
+  threePoint,
+
+  /// The 32 points reconstructed by `PressureMlp` (`core/pressure_ai/`),
+  /// drawn with the same silhouette and color scale. Needs `rightPoints` /
+  /// `leftPoints`; the 3-sensor markers are not drawn.
+  points32,
+}
+
 class FootPressureHeatmap extends StatefulWidget {
   const FootPressureHeatmap({
     super.key,
@@ -46,6 +58,9 @@ class FootPressureHeatmap extends StatefulWidget {
     this.leftPressure,
     this.feet = FootView.both,
     this.maxPressure = 4096,
+    this.mode = HeatmapMode.threePoint,
+    this.rightPoints,
+    this.leftPoints,
   });
 
   /// Latest right-foot readings. Missing entries are treated as 0.
@@ -60,6 +75,15 @@ class FootPressureHeatmap extends StatefulWidget {
 
   /// Reading mapped to the top of the color scale (full red).
   final double maxPressure;
+
+  /// [HeatmapMode.threePoint] (default) or the 32-point reconstruction.
+  final HeatmapMode mode;
+
+  /// Right / left foot's 32 point loads in [HeatmapMode.points32], each about
+  /// 0–1 where 1 is full red (index-aligned with `kPressurePoints32`). A null
+  /// left foot is drawn as a bare outline, a null right foot as no load.
+  final List<double>? rightPoints;
+  final List<double>? leftPoints;
 
   @override
   State<FootPressureHeatmap> createState() => _FootPressureHeatmapState();
@@ -214,12 +238,20 @@ class _FootPressureHeatmapState extends State<FootPressureHeatmap> {
   @override
   void didUpdateWidget(FootPressureHeatmap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final scaleChanged = oldWidget.maxPressure != widget.maxPressure;
-    if (scaleChanged || !_listEquals(oldWidget.pressure, widget.pressure)) {
+    final scaleChanged =
+        oldWidget.maxPressure != widget.maxPressure ||
+        oldWidget.mode != widget.mode;
+    final p32 = widget.mode == HeatmapMode.points32;
+    if (scaleChanged ||
+        (p32
+            ? !_listEquals(oldWidget.rightPoints, widget.rightPoints)
+            : !_listEquals(oldWidget.pressure, widget.pressure))) {
       _rebuildRight();
     }
     if (scaleChanged ||
-        !_listEquals(oldWidget.leftPressure, widget.leftPressure)) {
+        (p32
+            ? !_listEquals(oldWidget.leftPoints, widget.leftPoints)
+            : !_listEquals(oldWidget.leftPressure, widget.leftPressure))) {
       _rebuildLeft();
     }
   }
@@ -231,9 +263,16 @@ class _FootPressureHeatmapState extends State<FootPressureHeatmap> {
     super.dispose();
   }
 
+  bool get _points32 => widget.mode == HeatmapMode.points32;
+
+  Future<ui.Image> _imageFor(List<int> pressure, List<double>? points) =>
+      _points32
+      ? _field32Image(points ?? List<double>.filled(kPressurePointCount, 0))
+      : _fieldImage(pressure, widget.maxPressure);
+
   Future<void> _rebuildRight() async {
     final token = ++_rightToken;
-    final image = await _fieldImage(widget.pressure, widget.maxPressure);
+    final image = await _imageFor(widget.pressure, widget.rightPoints);
     if (!mounted || token != _rightToken) {
       image.dispose();
       return;
@@ -246,7 +285,7 @@ class _FootPressureHeatmapState extends State<FootPressureHeatmap> {
 
   Future<void> _rebuildLeft() async {
     final token = ++_leftToken;
-    final reading = widget.leftPressure;
+    final reading = _points32 ? widget.leftPoints : widget.leftPressure;
     if (reading == null) {
       if (_left == null) return;
       setState(() {
@@ -255,7 +294,9 @@ class _FootPressureHeatmapState extends State<FootPressureHeatmap> {
       });
       return;
     }
-    final image = await _fieldImage(reading, widget.maxPressure);
+    final image = _points32
+        ? await _field32Image(reading as List<double>)
+        : await _fieldImage(reading as List<int>, widget.maxPressure);
     if (!mounted || token != _leftToken) {
       image.dispose();
       return;
@@ -278,7 +319,11 @@ class _FootPressureHeatmapState extends State<FootPressureHeatmap> {
           rightImage: _right,
           leftImage: _left,
           rightPressure: widget.pressure,
-          leftPressure: widget.leftPressure,
+          leftPressure: _points32 ? null : widget.leftPressure,
+          hasLeftData: _points32
+              ? widget.leftPoints != null
+              : widget.leftPressure != null,
+          showMarkers: !_points32,
           outlineColor: scheme.outline.withValues(alpha: 0.6),
           emptyFill: scheme.surfaceContainerHighest,
         ),
@@ -287,7 +332,7 @@ class _FootPressureHeatmapState extends State<FootPressureHeatmap> {
     );
   }
 
-  static bool _listEquals(List<int>? a, List<int>? b) {
+  static bool _listEquals<T>(List<T>? a, List<T>? b) {
     if (identical(a, b)) return true;
     if (a == null || b == null || a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
@@ -335,6 +380,62 @@ Uint8List _fieldPixels(List<int> pressure, double maxPressure) {
     }
   }
   return bytes;
+}
+
+/// Scalar 0–1 field of the 32-point mode on a [w]×[h] grid (row-major):
+/// a Gaussian-weighted average of the point loads, pulled toward 0 away from
+/// every point so the arch (where the research insole has no sensors) does not
+/// borrow its neighbors' load. Same grid and foot box as the 3-point field.
+@visibleForTesting
+List<double> pressure32Field(List<double> values, {int? w, int? h}) {
+  final gw = w ?? _gridW;
+  final gh = h ?? _gridH;
+  final px = <double>[];
+  final py = <double>[];
+  for (final p in kPressurePoints32) {
+    px.add((0.5 + _fitPad * (p.x - 0.5)) * gw);
+    py.add((0.5 + _fitPad * (p.y - 0.5)) * gh);
+  }
+  final sigma = 0.047 * gh;
+  final twoSigmaSq = 2 * sigma * sigma;
+  final field = List<double>.filled(gw * gh, 0);
+  for (var y = 0; y < gh; y++) {
+    for (var x = 0; x < gw; x++) {
+      var num = 0.0;
+      var den = 0.0;
+      for (var i = 0; i < kPressurePointCount; i++) {
+        final dx = x - px[i];
+        final dy = y - py[i];
+        final wgt = math.exp(-(dx * dx + dy * dy) / twoSigmaSq);
+        final v = i < values.length ? values[i].clamp(0.0, 1.0) : 0.0;
+        num += v * wgt;
+        den += wgt;
+      }
+      field[y * gw + x] = num / (den + 0.25);
+    }
+  }
+  return field;
+}
+
+Future<ui.Image> _field32Image(List<double> values) {
+  final field = pressure32Field(values);
+  final bytes = Uint8List(_gridW * _gridH * 4);
+  for (var i = 0; i < field.length; i++) {
+    final (r, g, b) = _jet(field[i]);
+    bytes[i * 4] = r;
+    bytes[i * 4 + 1] = g;
+    bytes[i * 4 + 2] = b;
+    bytes[i * 4 + 3] = 255;
+  }
+  final completer = Completer<ui.Image>();
+  ui.decodeImageFromPixels(
+    bytes,
+    _gridW,
+    _gridH,
+    ui.PixelFormat.rgba8888,
+    completer.complete,
+  );
+  return completer.future;
 }
 
 Future<ui.Image> _fieldImage(List<int> pressure, double maxPressure) {
@@ -386,6 +487,8 @@ class _FeetPainter extends CustomPainter {
     required this.leftImage,
     required this.rightPressure,
     required this.leftPressure,
+    required this.hasLeftData,
+    required this.showMarkers,
     required this.outlineColor,
     required this.emptyFill,
   });
@@ -395,6 +498,12 @@ class _FeetPainter extends CustomPainter {
   final ui.Image? leftImage;
   final List<int> rightPressure;
   final List<int>? leftPressure;
+
+  /// Whether the left foot has any data source (3-point or 32-point).
+  final bool hasLeftData;
+
+  /// Whether to draw the three FSR markers (off in the 32-point mode).
+  final bool showMarkers;
   final Color outlineColor;
 
   /// Fill for a foot with no data source at all.
@@ -412,24 +521,19 @@ class _FeetPainter extends CustomPainter {
       // the same slot mirrored.
       canvas.translate(footWidth, 0);
       canvas.scale(-1, 1);
-      _paintFoot(canvas, footSize, leftImage, leftPressure);
+      _paintFoot(canvas, footSize, leftImage, hasLeftData);
       canvas.restore();
     }
 
     if (feet.showsRight) {
       canvas.save();
       canvas.translate(pair ? footWidth * (1 + _footGap) : 0.0, 0);
-      _paintFoot(canvas, footSize, rightImage, rightPressure);
+      _paintFoot(canvas, footSize, rightImage, true);
       canvas.restore();
     }
   }
 
-  void _paintFoot(
-    Canvas canvas,
-    Size size,
-    ui.Image? image,
-    List<int>? pressure,
-  ) {
+  void _paintFoot(Canvas canvas, Size size, ui.Image? image, bool hasData) {
     final foot = footPath(size);
 
     canvas.save();
@@ -445,7 +549,7 @@ class _FeetPainter extends CustomPainter {
       // No data at all reads as neutral; a foot still decoding its field gets
       // the low end of the scale so the shape is visible either way.
       canvas.drawColor(
-        pressure == null ? emptyFill : AppPalette.pressureJet.first,
+        hasData ? AppPalette.pressureJet.first : emptyFill,
         BlendMode.srcOver,
       );
     }
@@ -460,7 +564,7 @@ class _FeetPainter extends CustomPainter {
     );
 
     // Sensor markers only where there are sensors reporting.
-    if (pressure == null) return;
+    if (!hasData || !showMarkers) return;
     for (final pos in kSensorPositions) {
       final p = Offset(pos.dx * size.width, pos.dy * size.height);
       canvas.drawCircle(
@@ -482,6 +586,8 @@ class _FeetPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _FeetPainter oldDelegate) =>
       oldDelegate.feet != feet ||
+      oldDelegate.hasLeftData != hasLeftData ||
+      oldDelegate.showMarkers != showMarkers ||
       !identical(oldDelegate.rightImage, rightImage) ||
       !identical(oldDelegate.leftImage, leftImage) ||
       oldDelegate.outlineColor != outlineColor ||
