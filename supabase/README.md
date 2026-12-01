@@ -1,6 +1,8 @@
 <!-- supabase/README.md -->
 # supabase：銀足的伺服器端（好友系統）
 
+> **`functions/daily-missions/` 與 `migrations/20261101130000_daily_mission_plans.sql`（含 tests）：12/2 起 App 不再呼叫，待移除。** 每日任務改由 App 在手機上用 AI 教練（`planByRules`）排，不再送資料給 LLM；正式庫那支由主視窗處理，這裡先不刪檔。下面表格裡「每日任務 AI 版」的說明與 `AI_MISSIONS` 開關現在只剩週報在用。
+
 **狀態：2026-10-27 已套用到正式庫（SilverSole，`buvdyjzxeojpuiqeyteh`）**：兩支 migration 都已套用，Edge Function `delete-account` 也已部署。這次跳過了下面「套用順序」的第 2–4 步（先在 Supabase 分支實測），原因是正式版 App 已經在呼叫這些表，不套的話好友功能本來就是壞的；實機實測改在 TestFlight 做。套用前跑過「套用前比對」：沒有撞名，本機測試 60/60 通過。正式庫沒有 `supabase_migrations` 紀錄表，這兩支是用 `supabase db query -f` 直接執行的。之後的 migration 一樣要先問 user。
 
 **`devices` 的 SELECT 政策是 `true`（任何登入者都讀得到所有裝置的電量與心跳時間），且 `user_devices` 任何人都能替自己綁別人的 device_id：** `20261101120000_devices_rls.sql` 修了這兩個洞（只讀自己綁定的裝置、拿掉直接 INSERT 綁定）。**2026-10-31 已套用到正式庫**（user 同意；先在正式庫交易裡試跑、確認一般登入者看得到的裝置從 4 台變 0 台後還原，再用 apply_migration 套上，migration 名稱 `devices_rls`）。

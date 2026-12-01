@@ -1,3 +1,5 @@
+import 'package:silversole/core/coach/finding_explanation.dart';
+import 'package:silversole/core/coach/focus_area.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,14 +98,33 @@ void main() {
     test('survives a JSON round trip', () {
       const plan = MissionPlan(
         day: '2026-11-01',
-        source: MissionPlanSource.ai,
+        source: MissionPlanSource.rule,
         greeting: 'hi',
         items: [
           MissionPlanItem('fish', reason: 'because'),
           MissionPlanItem('quiz'),
+          MissionPlanItem(
+            'rhythm',
+            focus: FocusArea.rhythm,
+            proven: true,
+            why: FindingExplanation(
+              translationKey: 'explain_stride_cv_up',
+              args: {'value': '5.1', 'baseline': '3.0', 'diff': '2.1'},
+              weeksKey: 'explain_weeks',
+            ),
+          ),
         ],
       );
       expect(MissionPlan.tryDecode(plan.encode()), plan);
+    });
+
+    test('a plan an older build saved from the server is not read back', () {
+      expect(
+        MissionPlan.tryDecode(
+          '{"day":"d","source":"ai","greeting":"hi","items":[{"id":"fish","reason":"x"}]}',
+        ),
+        isNull,
+      );
     });
 
     test('unreadable or empty plans decode to null, unknown ids are dropped', () {

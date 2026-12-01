@@ -33,21 +33,14 @@ Future<AiMissionsConsent?> askAiConsent(
 
 /// The one electronic consent for the app's AI features: what is sent, where
 /// it goes, what it is for, that the rest of the app works without it, and
-/// that it can be turned off in Settings. The daily missions and the weekly
-/// gait sentence share it.
+/// that it can be turned off in Settings. It covers the weekly gait sentence
+/// only: the daily missions are picked on the phone and send nothing.
 ///
 /// Laid out the way health wearables ask for it (Apple Health, Garmin, Fitbit):
 /// one page of plain sections, then two equal buttons — agreeing is never the
 /// only way out.
 class AiConsentPage extends StatelessWidget {
   const AiConsentPage({super.key});
-
-  static const _missionItems = [
-    'ai_missions_consent_item_games',
-    'ai_missions_consent_item_plays',
-    'ai_missions_consent_item_check',
-    'ai_missions_consent_item_gait',
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -105,11 +98,6 @@ class AiConsentPage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: AppSpacing.md,
                         children: [
-                          for (final key in _missionItems)
-                            _Item(
-                              text: key.tr(),
-                              tag: 'ai_consent_tag_missions'.tr(),
-                            ),
                           _Item(
                             key: const Key('ai_consent_item_weekly'),
                             text: 'ai_consent_item_weekly'.tr(),

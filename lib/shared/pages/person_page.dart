@@ -27,6 +27,7 @@ import 'package:silversole/shared/widgets/aa_unlock.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
 import 'package:silversole/shared/widgets/delete_account_tile.dart';
 import 'package:silversole/shared/widgets/privacy_policy_link.dart';
+import 'package:silversole/shared/widgets/reminder_settings_rows.dart';
 import 'package:silversole/shared/widgets/settings_row.dart';
 import 'package:silversole/shared/widgets/fitness/fitness_profile_editor.dart';
 
@@ -298,6 +299,7 @@ class _PersonPageState extends ConsumerState<PersonPage> {
                   showChevron: true,
                   onTap: () => context.push('/app-icon'),
                 ),
+                const ReminderSettingsRows(),
                 if (ref.watch(aiMissionsEnabledProvider))
                   const _AiFeaturesRow(),
                 SettingsRow(
@@ -341,7 +343,8 @@ class _PersonPageState extends ConsumerState<PersonPage> {
 
 /// The AI features switch: on shows the consent page first (so what is sent
 /// is always in front of the wearer when they agree), off stops anything being
-/// sent. Only in builds with `AI_MISSIONS` on.
+/// sent. The only AI feature is the weekly sentence. Only in builds with
+/// `AI_MISSIONS` on.
 class _AiFeaturesRow extends ConsumerWidget {
   const _AiFeaturesRow();
 

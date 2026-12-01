@@ -1,17 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:silversole/constants.dart';
 import 'package:silversole/core/data/save_service.dart';
-import 'package:silversole/core/missions/ai_mission_client.dart';
 
-/// Whether the AI features (daily missions, weekly gait sentence) may use
-/// Claude at all: [Constants.aiMissions],
-/// off in debug builds too. With it off nothing about AI shows and the server
-/// is never called.
+/// Whether the one AI feature left, the weekly gait sentence, may be used at
+/// all: [Constants.aiMissions] (the name is from when the daily missions were
+/// written by AI too; they are not any more, the AI coach picks them on the
+/// phone and sends nothing). Off in debug builds too. With it off nothing
+/// about AI shows and the server is never called.
 final aiMissionsEnabledProvider = Provider<bool>((ref) => Constants.aiMissions);
 
-/// The wearer's answer to "may the app send my numbers to have AI write for
-/// me?" — one answer for both AI features, the daily missions and the weekly
-/// gait sentence. [unset] until they have answered once.
+/// The wearer's answer to "may the app send three words about my week to have
+/// AI write one sentence?" — the weekly gait sentence. [unset] until they have
+/// answered once.
 enum AiMissionsConsent {
   unset,
   yes,
@@ -27,13 +27,13 @@ enum AiMissionsConsent {
 /// assumed to have agreed.
 ///
 /// The answer lives under `ai_features_consent`. It replaced
-/// `ai_missions_consent`, which was an answer to the missions-only text; the
-/// list of what is sent has grown since (the weekly gait summary), so:
+/// `ai_missions_consent`, which was an answer to the missions-only text, so:
 /// - an old "no" is carried over, because someone who said no is not asked
 ///   again for something they did not agree to;
 /// - an old "yes" counts as unset and is asked again once, with the new page,
-///   because they never saw the new item. (Release builds had the whole AI
-///   feature switched off until now, so this only touches test builds.)
+///   because what it agreed to (daily missions written by AI) is gone and what
+///   is sent now is something else. (Release builds had the whole AI feature
+///   switched off until now, so this only touches test builds.)
 class AiMissionsConsentNotifier extends AsyncNotifier<AiMissionsConsent> {
   @override
   Future<AiMissionsConsent> build() async {
@@ -69,8 +69,3 @@ final aiMissionsConsentProvider =
     AsyncNotifierProvider<AiMissionsConsentNotifier, AiMissionsConsent>(
       AiMissionsConsentNotifier.new,
     );
-
-/// The client the plan asks. Replaced by a fake in tests.
-final aiMissionClientProvider = Provider<AiMissionClient>(
-  (ref) => const SupabaseAiMissionClient(),
-);

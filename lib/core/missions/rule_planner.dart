@@ -1,3 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:silversole/core/coach/finding_explanation.dart';
+import 'package:silversole/core/coach/focus_area.dart';
+import 'package:silversole/core/coach/game_effect.dart';
 import 'package:silversole/core/coach/training_map.dart';
 import 'package:silversole/core/coach/weakness_detector.dart';
 import 'package:silversole/core/gait/daily_gait.dart';
@@ -34,8 +39,12 @@ const _minBaselineDays = 3;
 ///    three days first, the rotation start moving a place every day of the
 ///    year; when too few are left, the ones played longest ago.
 ///
-/// The plan has no greeting and no reasons. The gait rules only add missions
-/// and say nothing about health.
+/// The game for a finding is the first of its [trainingMap] entry until
+/// [effects] has results for that area; then [chooseGame] favours what worked
+/// for this wearer. A game a finding put in the plan carries its [FocusArea] and the fixed
+/// "main basis" sentence ([explainFinding]: the wearer's own numbers, no
+/// language model). The gait rules only add missions and say nothing about
+/// health.
 ///
 /// [mobility] stands in for the grades worked out from [gaitHistory], for
 /// callers (and tests) that already have them.
@@ -45,8 +54,11 @@ MissionPlan planByRules({
   required FootCheckRecord? lastFootCheck,
   Map<String, DailyGait>? gaitHistory,
   List<WeekMobility>? mobility,
+  GameEffectBook effects = GameEffectBook.empty,
 }) {
   final picks = <String>[];
+  // The weak spot and its basis for the games a finding put in the plan.
+  final focusOf = <String, (FocusArea, FindingExplanation?)>{};
   void pick(String id) {
     if (picks.length < missionsPerDay && !picks.contains(id)) picks.add(id);
   }
@@ -65,10 +77,22 @@ MissionPlan planByRules({
       today: today,
     );
     for (final finding in findings.take(_maxFocusMissions)) {
-      final game = gamesFor(
+      final game = chooseGame(
+        area: finding.area,
+        candidates: [
+          for (final id in gamesFor(finding.area))
+            if (!picks.contains(id)) id,
+        ],
+        book: effects,
+        // Seeded from the date and the area: the same inputs, the same plan.
+        rng: math.Random(dayOfYear(today) * 31 + finding.area.index),
+      );
+      if (game == null || picks.length >= missionsPerDay) continue;
+      pick(game);
+      focusOf[game] = (
         finding.area,
-      ).where((id) => !picks.contains(id)).firstOrNull;
-      if (game != null) pick(game);
+        explainFinding(finding, footCheck: lastFootCheck),
+      );
     }
   }
 
@@ -96,7 +120,17 @@ MissionPlan planByRules({
   return MissionPlan(
     day: gaitDateKey(today),
     source: MissionPlanSource.rule,
-    items: [for (final id in picks) MissionPlanItem(id)],
+    items: [
+      for (final id in picks)
+        MissionPlanItem(
+          id,
+          focus: focusOf[id]?.$1,
+          why: focusOf[id]?.$2,
+          proven:
+              focusOf[id] != null &&
+              effects.of(focusOf[id]!.$1, id).isEffective,
+        ),
+    ],
   );
 }
 

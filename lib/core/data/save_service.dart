@@ -26,10 +26,13 @@ enum LocalSavableKey {
   aiMissionsConsent('ai_missions_consent'),
   aiFeaturesConsent('ai_features_consent'),
   weeklyGaitSummary('weekly_gait_summary'),
-  aiMissionsFailedDay('ai_missions_failed_day'),
   fakeSubscription('fake_subscription'),
   diamondExercise('diamond_exercise'),
   focusProgress('focus_progress'),
+  // Which game worked for which practice area, for this wearer (phone only).
+  gameEffects('game_effects'),
+  // The daily reminder: on or off, the time, whether it was asked about.
+  dailyReminder('daily_reminder'),
   // 體適能：出生年、性別（選填，只存在這支手機）與小測驗結果。
   profileBirthYear('profile_birth_year'),
   profileSex('profile_sex'),

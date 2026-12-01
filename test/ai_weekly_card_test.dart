@@ -211,7 +211,7 @@ void main() {
       await tester.ensureVisible(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.tap(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.pumpAndSettle();
-      expect(find.text('Let AI write a few lines for you?'), findsOneWidget);
+      expect(find.text('Let AI write one line about your week?'), findsOneWidget);
       expect(find.byKey(const Key('ai_consent_item_weekly')), findsOneWidget);
       await tester.tap(find.byKey(const Key('ai_consent_yes')));
       await tester.pumpAndSettle();

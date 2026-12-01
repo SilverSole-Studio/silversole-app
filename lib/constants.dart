@@ -105,11 +105,11 @@ abstract class Constants {
   ///     flutter run --release --dart-define=REAL_GAIT=on
   static const bool realGait = String.fromEnvironment('REAL_GAIT') == 'on';
 
-  /// Whether the daily missions sheet may ask Claude to write its wording.
-  /// Off everywhere, debug builds included: the server function behind it
-  /// (`supabase/functions/daily-missions`) is not deployed and has no key.
-  /// With it off the sheet has no consent prompt, no switch and no AI label,
-  /// and the app never calls the server for missions.
+  /// Whether the AI weekly sentence on the gait tab (and its consent page and
+  /// Settings switch) exists. Only the weekly sentence: the daily missions are
+  /// picked on the phone by the AI coach and never use the server or a language
+  /// model. The name is from when they did. Off by default, debug builds
+  /// included; with it off nothing about AI shows and the server is not called.
   ///
   ///     flutter run --dart-define=AI_MISSIONS=on
   static const bool aiMissions = String.fromEnvironment('AI_MISSIONS') == 'on';
