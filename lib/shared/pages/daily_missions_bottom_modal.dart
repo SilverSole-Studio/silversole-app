@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:silversole/constants.dart';
 import 'package:silversole/core/coach/focus_area.dart';
+import 'package:silversole/core/coach/focus_plain.dart';
 import 'package:silversole/core/missions/mission_catalog.dart';
 import 'package:silversole/core/missions/mission_plan.dart';
 import 'package:silversole/core/missions/rule_planner.dart';
@@ -36,6 +37,7 @@ class _Mission {
     required this.subtitle,
     this.completed = false,
     this.onGo,
+    this.detail,
   });
 
   final IconData icon;
@@ -48,6 +50,10 @@ class _Mission {
   /// Tapped from the gray "go" button on an incomplete mission. Null when
   /// [completed].
   final VoidCallback? onGo;
+
+  /// The coach's full main basis (the wearer's own figures), shown when the
+  /// (i) button is tapped; null when the mission has none.
+  final String? detail;
 }
 
 /// The icon of each mission in [MissionCatalog].
@@ -134,16 +140,17 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
     }
   }
 
-  /// The line under a mission still to do: the coach's main basis (and, for a
-  /// game that worked before, one more fixed line), else the plain default.
+  /// The line under a mission still to do: for a weak spot the coach found, one
+  /// plain sentence with no figures (and, for a game that worked before, one
+  /// more fixed line), else the plain default. The numbers behind it are in
+  /// [_Mission.detail], opened by the (i) button.
   String _subtitle(MissionPlanItem item, {required bool isCheck}) {
-    final why = item.why;
-    if (why != null) {
-      final basis = explanationText(why);
-      final focus = item.focus;
-      return item.proven && focus != null
-          ? '$basis\n${'explain_effective'.tr(args: [_areaShort(focus).tr()])}'
-          : basis;
+    final focus = item.focus;
+    if (focus != null) {
+      final line = focus.cardLineKey.tr();
+      return item.proven
+          ? '$line\n${'explain_effective'.tr(args: [_areaShort(focus).tr()])}'
+          : line;
     }
     return item.reason ??
         (isCheck
@@ -169,6 +176,7 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
           ? 'mission_done'.tr()
           : _subtitle(item, isCheck: isCheck),
       completed: done,
+      detail: done || item.why == null ? null : explanationText(item.why!),
       onGo: done
           ? null
           : () {
@@ -285,13 +293,25 @@ String _areaShort(FocusArea area) => switch (area) {
   FocusArea.rearfootHeavy => 'effect_area_rearfoot_heavy',
 };
 
-class _MissionRow extends StatelessWidget {
+class _MissionRow extends StatefulWidget {
   const _MissionRow({required this.mission});
 
   final _Mission mission;
 
   @override
+  State<_MissionRow> createState() => _MissionRowState();
+}
+
+class _MissionRowState extends State<_MissionRow> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
+    final mission = widget.mission;
+    final detail = mission.detail;
+    final muted = context.textTheme.bodySmall?.copyWith(
+      color: context.colorScheme.onSurfaceVariant,
+    );
     return Row(
       children: [
         SizedBox(
@@ -306,14 +326,34 @@ class _MissionRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(mission.title, style: context.textTheme.titleMedium),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                mission.subtitle,
-                style: context.textTheme.bodySmall?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      mission.title,
+                      style: context.textTheme.titleMedium,
+                    ),
+                  ),
+                  if (detail != null)
+                    IconButton(
+                      key: const Key('mission_why_button'),
+                      tooltip: 'mission_why_tooltip'.tr(),
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        LucideIcons.info,
+                        size: 18,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
+                      onPressed: () => setState(() => _open = !_open),
+                    ),
+                ],
               ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(mission.subtitle, style: muted),
+              if (detail != null && _open) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(detail, key: const Key('mission_why_detail'), style: muted),
+              ],
             ],
           ),
         ),

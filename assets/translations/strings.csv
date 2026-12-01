@@ -1012,7 +1012,6 @@ reminder_ask_no,No thanks,不用了
 push_title_focus,Today try: {},今天建議練：{}
 push_title_plain,Today's three missions are ready,今天的三個任務排好了
 push_body_plain,Open Silver Sole to see what to play today,打開銀足看看今天要玩什麼
-push_body_focus,This week: {},這週想練：{}
 notif_channel_name,Daily reminder,每日提醒
 notif_channel_description,A daily note on what to practise today,每天一則今天建議練什麼的提醒
 explain_effective,This game has worked for your {} before,這款對你練{}比較有效
@@ -1021,3 +1020,14 @@ effect_area_rhythm,step rhythm,步伐節奏
 effect_area_left_right,left-right balance,左右平衡
 effect_area_steadiness,standing steady,站穩
 effect_area_rearfoot_heavy,forefoot push-off,前腳掌出力
+focus_card_walk_more,This week you walked a little less than usual. Take a group walk,這週走得比平常少一點，一起去健走
+focus_card_rhythm,Your step rhythm was a bit uneven this week. Play this to practise it,這週步伐節奏比較不穩，玩這個練節奏
+focus_card_left_right,Your left and right feet were a bit uneven this week. Play this to practise balance,這週左右腳的力道有點不平均，玩這個練左右平衡
+focus_card_steadiness,You were a bit less steady on your feet this week. Play this to practise standing steady,這週站得比較不穩，玩這個練站穩
+focus_card_rearfoot_heavy,Your last foot check put a bit more weight on the heel. Play this to practise pushing off the front,最近一次健檢腳跟吃力多一點，玩這個練前腳掌出力
+push_body_walk_more,You walked a little less than usual this week. Try a round,這週走得比平常少一點，玩一局練練看
+push_body_rhythm,Your step rhythm was a bit uneven this week. Try a round,這週步伐節奏比較不穩，玩一局練練看
+push_body_left_right,Your left and right feet were a bit uneven this week. Try a round,這週左右腳的力道有點不平均，玩一局練練看
+push_body_steadiness,You were a bit less steady this week. Try a round,這週站得比較不穩，玩一局練練看
+push_body_rearfoot_heavy,Your last foot check put a bit more weight on the heel. Try a round,最近一次健檢腳跟吃力多一點，玩一局練練看
+mission_why_tooltip,Why this one,為什麼排這個

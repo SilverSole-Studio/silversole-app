@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:silversole/core/coach/finding_explanation.dart';
 import 'package:silversole/core/coach/focus_area.dart';
+import 'package:silversole/core/coach/focus_plain.dart';
 import 'package:silversole/core/missions/mission_plan.dart';
 import 'package:silversole/core/notify/daily_reminder.dart';
 import 'package:silversole/core/notify/reminder_scheduler.dart';
@@ -145,36 +146,31 @@ void main() {
   });
 
   group('reminderMessageFor / renderReminder', () {
-    test('a weak spot: names the game and gives the main basis', () {
+    test('a weak spot: short game name and one plain sentence, no figures', () {
       final m = reminderMessageFor(_plan());
       expect(m.gameId, 'rhythm');
       expect(m.isPlain, isFalse);
       final text = renderReminder(m, tr);
-      expect(text.title, startsWith('今天建議練：'));
-      expect(text.body, startsWith('主要依據：'));
-      expect(text.body, contains('5.1'));
+      expect(text.title, '今天建議練：節奏踩踩');
+      expect(text.body, '這週步伐節奏比較不穩，玩一局練練看');
+      expect('${text.title}${text.body}', isNot(contains('主要依據')));
+      expect('${text.title}${text.body}', isNot(matches(RegExp(r'[0-9%]'))));
     });
 
-    test('the "already N weeks" tail is added', () {
-      final text = renderReminder(
-        reminderMessageFor(
-          _plan(
-            why: const FindingExplanation(
-              translationKey: 'explain_stride_cv_up',
-              args: {'value': '5.1', 'baseline': '3.0', 'diff': '2.1', 'weeks': '3'},
-              weeksKey: 'explain_weeks',
-            ),
-          ),
-        ),
-        tr,
+    test('the same line whether or not the numbers were available', () {
+      expect(
+        renderReminder(reminderMessageFor(_plan(why: null)), tr),
+        renderReminder(reminderMessageFor(_plan()), tr),
       );
-      expect(text.body, endsWith('已經 3 週'));
     });
 
-    test('a weak spot with no numbers still names the practice theme', () {
-      final text = renderReminder(reminderMessageFor(_plan(why: null)), tr);
-      expect(text.title, startsWith('今天建議練：'));
-      expect(text.body, '這週想練：練穩定的節奏');
+    test('every weak spot has a plain, figure-free line for card and push', () {
+      for (final a in FocusArea.values) {
+        for (final key in [a.cardLineKey, a.pushBodyKey]) {
+          expect(tr(key), isNot(matches(RegExp(r'[0-9%]'))), reason: key);
+          expect(tr(key), isNotEmpty);
+        }
+      }
     });
 
     test('no weak spot: the three missions are ready', () {
@@ -191,12 +187,15 @@ void main() {
         'push_title_focus',
         'push_title_plain',
         'push_body_plain',
-        'push_body_focus',
         'reminder_ask_title',
         'reminder_ask_body',
         'reminder_on',
         'explain_effective',
-        for (final a in FocusArea.values) 'effect_area_${_snake(a.name)}',
+        for (final a in FocusArea.values) ...[
+          'effect_area_${_snake(a.name)}',
+          a.cardLineKey,
+          a.pushBodyKey,
+        ],
       ]) {
         for (final word in banned) {
           expect(tr(key), isNot(contains(word)), reason: '$key $word');

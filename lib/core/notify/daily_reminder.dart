@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:silversole/core/coach/finding_explanation.dart';
 import 'package:silversole/core/coach/focus_area.dart';
+import 'package:silversole/core/coach/focus_plain.dart';
 import 'package:silversole/core/missions/mission_plan.dart';
 
 /// The reminder time when the wearer has not picked one: 9:00, in minutes
@@ -99,17 +99,15 @@ List<DateTime> reminderTimes(
 }
 
 /// What one reminder says, as translation keys so it follows the app's
-/// language: [titleKey] with [gameId]'s name as its argument when there is
-/// one, and a body made of [why] (the "main basis" sentence the AI coach
-/// works out from the wearer's own numbers) or, when the numbers are
-/// missing, only the practice theme [focus], or a fixed plain line.
+/// language: [titleKey] with [gameId]'s short name as its argument when there
+/// is one, and a body that is one plain sentence for the weak spot [focus]
+/// (no figures), or a fixed plain line when nothing stands out.
 class ReminderMessage {
   const ReminderMessage({
     required this.titleKey,
     required this.bodyKey,
     this.gameId,
     this.focus,
-    this.why,
   });
 
   final String titleKey;
@@ -118,7 +116,6 @@ class ReminderMessage {
   /// The game the title names; null when nothing stands out.
   final String? gameId;
   final FocusArea? focus;
-  final FindingExplanation? why;
 
   /// No weak spot found: the plan is ready, nothing in particular to practise.
   bool get isPlain => gameId == null;
@@ -127,21 +124,19 @@ class ReminderMessage {
 const reminderTitleFocusKey = 'push_title_focus';
 const reminderTitlePlainKey = 'push_title_plain';
 const reminderBodyPlainKey = 'push_body_plain';
-const reminderBodyFocusKey = 'push_body_focus';
 
 /// The reminder for [plan]. With a weak spot (the first mission the AI coach
-/// picked for one) it names that game and gives the main basis; without, it
-/// says the three missions are ready. A pure function: only what the coach
+/// picked for one) it names that game and says in plain words what it is for;
+/// without, it says the three missions are ready. A pure function: only what the coach
 /// already put in the plan, nothing new is judged here.
 ReminderMessage reminderMessageFor(MissionPlan plan) {
   for (final item in plan.items) {
     if (item.focus == null) continue;
     return ReminderMessage(
       titleKey: reminderTitleFocusKey,
-      bodyKey: item.why == null ? reminderBodyFocusKey : item.why!.translationKey,
+      bodyKey: item.focus!.pushBodyKey,
       gameId: item.id,
       focus: item.focus,
-      why: item.why,
     );
   }
   return const ReminderMessage(

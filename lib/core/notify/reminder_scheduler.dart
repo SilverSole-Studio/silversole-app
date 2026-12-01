@@ -1,4 +1,3 @@
-import 'package:silversole/core/missions/mission_catalog.dart';
 import 'package:silversole/core/missions/mission_plan.dart';
 import 'package:silversole/core/notify/daily_reminder.dart';
 
@@ -30,28 +29,14 @@ class ReminderText {
   String toString() => 'ReminderText($title / $body)';
 }
 
-/// [message] in words. The title names the game by the name its mission card
-/// shows; the body is the "main basis" sentence (plus "already N weeks" when
-/// it has that tail), or the practice theme alone, or the fixed plain line.
+/// [message] in words. The title names the game by its short name; the body is
+/// one plain sentence with no figures.
 ReminderText renderReminder(ReminderMessage message, Translate tr) {
   final gameId = message.gameId;
   final title = gameId == null
       ? tr(message.titleKey)
-      : tr(message.titleKey, args: [tr(MissionCatalog.titleKey(gameId))]);
-  final why = message.why;
-  final focus = message.focus;
-  final String body;
-  if (why != null) {
-    final weeks = why.weeksKey;
-    body =
-        tr(why.translationKey, namedArgs: why.args) +
-        (weeks == null ? '' : tr(weeks, namedArgs: why.args));
-  } else if (focus != null) {
-    body = tr(message.bodyKey, args: [tr(focus.translationKey)]);
-  } else {
-    body = tr(message.bodyKey);
-  }
-  return ReminderText(title, body);
+      : tr(message.titleKey, args: [tr('focus_game_$gameId')]);
+  return ReminderText(title, tr(message.bodyKey));
 }
 
 /// What the phone has to offer. An interface so the scheduling logic is tested
