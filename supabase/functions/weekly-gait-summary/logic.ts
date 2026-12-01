@@ -506,9 +506,20 @@ export function buildRetryPrompt(s: Summary, errors: string[]): { system: string
 
 // ---------------------------------------------------------------- 已存在的列
 
+/**
+ * 這份摘要的「狀態簽名」：三個狀態詞＋這週／上週。存在 payload.sig，同一週後來狀態變了
+ * （週二「比平常多」、週日變「跟平常一樣」）就要重寫，不然整週都回舊句子（12/1 實測抓到）。
+ */
+export function stateSig(s: Summary): string {
+  return `${s.steps}|${s.rhythm}|${s.balance}|${s.is_current ? 1 : 0}`;
+}
+/** 同一人同一週最多寫幾次（第一次＋狀態變了重寫）。 */
+export const MAX_WRITES_PER_WEEK = 3;
+
 export type ExistingRow = { status: string; payload: unknown; created_at: string };
 export type RowVerdict =
   | { kind: 'ai'; output: WeeklyOutput }
+  | { kind: 'changed'; writes: number }
   | { kind: 'failed' }
   | { kind: 'busy' }
   | { kind: 'stale' };
@@ -522,6 +533,12 @@ export type RowVerdict =
  */
 export function classifyRow(row: ExistingRow, nowMs: number, s: Summary): RowVerdict {
   if (row.status === 'done') {
+    const p = isBag(row.payload) ? row.payload : {};
+    const writes = typeof p.n === 'number' ? p.n : 1;
+    // 狀態變了：還有次數就重寫，沒次數就回備援（不回跟現在狀態不符的舊句子）。舊列沒有 sig 當作相符。
+    if (typeof p.sig === 'string' && p.sig !== stateSig(s)) {
+      return writes < MAX_WRITES_PER_WEEK ? { kind: 'changed', writes } : { kind: 'failed' };
+    }
     const { output } = checkOutput(row.payload, s);
     return output ? { kind: 'ai', output } : { kind: 'failed' };
   }

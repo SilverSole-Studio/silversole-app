@@ -57,6 +57,7 @@ import {
   buildRetryPrompt,
   checkOutput,
   classifyRow,
+  stateSig,
   validateInput,
 } from './logic.ts';
 import type { WeeklyOutput } from './logic.ts';
@@ -173,11 +174,28 @@ async function handle(req: Request): Promise<Response> {
     return fallback('error');
   }
 
+  let writes = 1; // 這次寫好後是本週第幾次
   if (row) {
     const verdict = classifyRow(row, Date.now(), summary);
     if (verdict.kind === 'ai') return ok(verdict.output);
     if (verdict.kind === 'failed') return fallback('failed');
     if (verdict.kind === 'busy') return fallback('busy');
+    if (verdict.kind === 'changed') {
+      // 狀態變了：把 done 的列搶回 pending 再重寫（條件式 update，並發只有一個搶得到）。
+      const { data: retaken, error: retakeError } = await admin
+        .from(TABLE)
+        .update({ status: 'pending', created_at: new Date().toISOString() })
+        .eq('user_id', userId)
+        .eq('week', week)
+        .eq('status', 'done')
+        .select('user_id');
+      if (retakeError) {
+        console.error(`weekly-gait-summary: retake failed: ${retakeError.code ?? 'error'}`);
+        return fallback('error');
+      }
+      if (!retaken || retaken.length !== 1) return fallback('busy');
+      writes = verdict.writes + 1;
+    } else {
     // Stale pending: take it over. Setting created_at to now means a second
     // request racing for the same takeover no longer matches the condition.
     const { data: taken, error: takeError } = await admin
@@ -193,6 +211,7 @@ async function handle(req: Request): Promise<Response> {
       return fallback('error');
     }
     if (!taken || taken.length !== 1) return fallback('busy');
+    }
   } else {
     // 6. No row yet: the site-wide cap, then the claim.
     const { count, error: countError } = await admin
@@ -304,7 +323,7 @@ async function handle(req: Request): Promise<Response> {
       await finish('failed', null);
       return fallback('blocked');
     }
-    await finish('done', output);
+    await finish('done', { ...output, sig: stateSig(summary), n: writes });
     return ok(output);
   } catch (e) {
     logError('model call failed', e);

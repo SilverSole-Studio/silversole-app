@@ -16,6 +16,8 @@ import {
   checkOutput,
   checkText,
   classifyRow,
+  MAX_WRITES_PER_WEEK,
+  stateSig,
   validateInput,
 } from './logic.ts';
 
@@ -339,6 +341,24 @@ test('buildRetryPrompt: the reasons are added once each, the data is not', () =>
 });
 
 // ---------------------------------------------------------------- classifyRow
+
+test('classifyRow: states changed since the text was written -> rewrite (12/1 bug)', () => {
+  const before = summary();
+  const after = summary({ steps: 'same', rhythm: 'same', balance: 'same' });
+  const payload = { ...good(), sig: stateSig(before), n: 1 };
+  const v = classifyRow({ status: 'done', payload, created_at: NOW.toISOString() }, NOW.getTime(), after);
+  assert.deepEqual(v, { kind: 'changed', writes: 1 });
+  const same = classifyRow({ status: 'done', payload, created_at: NOW.toISOString() }, NOW.getTime(), before);
+  assert.equal(same.kind, 'ai');
+});
+
+test('classifyRow: states changed but out of rewrites -> failed, never the old text', () => {
+  const before = summary();
+  const after = summary({ steps: 'same', rhythm: 'same', balance: 'same' });
+  const payload = { ...good(), sig: stateSig(before), n: MAX_WRITES_PER_WEEK };
+  const v = classifyRow({ status: 'done', payload, created_at: NOW.toISOString() }, NOW.getTime(), after);
+  assert.equal(v.kind, 'failed');
+});
 
 test('classifyRow: done with a good payload is handed back', () => {
   const s = summary();
