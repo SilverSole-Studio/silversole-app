@@ -17,7 +17,6 @@ import 'package:silversole/shared/pages/firmware_update_page.dart';
 import 'package:silversole/shared/pages/game_webview_page.dart';
 import 'package:silversole/shared/pages/home_page.dart';
 import 'package:silversole/shared/pages/shop_page.dart';
-import 'package:silversole/shared/pages/gait_trend_page.dart';
 import 'package:silversole/shared/pages/sign_in_page.dart';
 import 'package:silversole/shared/pages/sign_up_page.dart';
 import 'package:silversole/shared/pages/subscription_page.dart';
@@ -48,7 +47,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/analytics-detail',
         builder: (_, _) => const AnalyticsDetailRoute(),
       ),
-      GoRoute(path: '/gait-trend', builder: (_, _) => const GaitTrendPage()),
       GoRoute(
         path: '/activity-report',
         builder: (_, _) => const ActivityReportPage(),

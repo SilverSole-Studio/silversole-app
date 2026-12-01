@@ -679,7 +679,6 @@ gait_hero_steps_week,Average steps on days worn · last 7 days,近 7 天有穿�
 gait_hero_steps_month,Average steps on days worn · last 4 weeks,近 4 週有穿的日子平均步數
 gait_hero_steps_quarter,Average steps on days worn · last 12 weeks,近 12 週有穿的日子平均步數
 gait_sect_daily_steps,Walking steps per day,每日走路步數
-gait_sect_weekly_metrics,Week by week,每週指標
 gait_unit_steps,steps,步
 gait_unit_min,min,分鐘
 gait_metric_walk_minutes,Walking time per day,每日走路時間
@@ -891,11 +890,6 @@ weekly_ai_lines_close,Hide,收起
 weekly_ai_invite,Let AI say it in one line each week (you can turn it off any time),讓 AI 每週用一句話說明（可隨時關掉）
 weekly_ai_same,This week is about the same as usual,這週跟平常差不多
 weekly_ai_same_past,That week was about the same as usual,那週跟平常差不多
-weekly_trend_entry,Week-by-week trends,看每週趨勢
-weekly_trend_entry_hint,Last 4 or 12 weeks against your own usual,近 4 週或 12 週，跟自己平常比
-weekly_trend_title,Weekly trends,每週趨勢
-weekly_trend_4w,Last 4 weeks,近 4 週
-weekly_trend_12w,Last 12 weeks,近 12 週
 weekly_trend_pending,Still collecting,資料累積中
 weekly_trend_footer,Grey = your own usual range from earlier weeks; only a line that leaves the grey counts as a change,灰色＝自己前幾週的平常範圍，線跑出灰色才算有變化
 weekly_trend_open_point,Hollow dot = this week is still running,空心點＝本週還沒過完

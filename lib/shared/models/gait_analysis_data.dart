@@ -268,6 +268,28 @@ class GaitSnapshot {
   bool get hasSmallMultiples => smallMultiples.isNotEmpty;
   bool get hasAdvice => adviceKeys.isNotEmpty;
   bool get isPending => pendingDays != null;
+
+  /// The wearer's own month and quarter views draw the six weekly trend cards
+  /// (4 or 12 weeks) instead of a separate steps chart and small multiples.
+  bool get showsWeeklyTrends =>
+      !isSample && !isPending && scale != GaitScale.week;
+
+  /// [metrics] minus the ones a weekly trend card already shows, when the
+  /// cards are drawn — the same measure is not said twice on one page.
+  List<GaitMetric> withoutTrended(List<GaitMetric> metrics) => showsWeeklyTrends
+      ? [
+          for (final m in metrics)
+            if (!_trended.contains(m.nameKey)) m,
+        ]
+      : metrics;
+
+  static const _trended = {
+    'gait_metric_cadence',
+    'gait_metric_walk_minutes',
+    'gait_metric_stride_cv',
+    'gait_metric_symmetry',
+    'gait_metric_double_support',
+  };
 }
 
 const _cadence = GaitMetric(

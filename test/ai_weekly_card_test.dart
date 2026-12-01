@@ -11,13 +11,14 @@ import 'package:silversole/core/gait/weekly_summary.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/shared/models/gait_analysis_data.dart';
 import 'package:silversole/shared/pages/ai_consent_page.dart';
-import 'package:silversole/shared/pages/gait_trend_page.dart';
 import 'package:silversole/shared/providers/ai_missions_provider.dart';
 import 'package:silversole/shared/providers/gait_providers.dart';
 import 'package:silversole/shared/providers/weekly_summary_provider.dart';
 import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
+import 'package:silversole/shared/widgets/gait/gait_charts.dart';
 import 'package:silversole/shared/widgets/gait/gait_panel.dart';
 import 'package:silversole/shared/widgets/gait/gait_panel_t2.dart';
+import 'package:silversole/shared/widgets/gait/gait_trend_cards.dart';
 import 'package:silversole/shared/widgets/gait/mobility_card_view.dart';
 
 import 'helpers/fake_weekly_summary_client.dart';
@@ -89,6 +90,7 @@ void main() {
       Map<String, Object> stored = const {},
       FakeWeeklySummaryClient? client,
       Map<String, DailyGait>? history,
+      GaitScale scale = GaitScale.week,
     }) async {
       SharedPreferences.setMockInitialValues(stored);
       final fake = client ?? FakeWeeklySummaryClient();
@@ -108,9 +110,7 @@ void main() {
             child: SingleChildScrollView(
               child: Consumer(
                 builder: (_, ref, _) {
-                  final snapshot = ref.watch(
-                    gaitViewSnapshotProvider(GaitScale.week),
-                  );
+                  final snapshot = ref.watch(gaitViewSnapshotProvider(scale));
                   final mobility = ref.watch(mobilityCardProvider);
                   return mascot
                       ? GaitAnalysisPanelT2(
@@ -205,12 +205,6 @@ void main() {
       await mount(mascot: false, stored: yes, history: gaitUsual(2));
       expect(find.byKey(AiWeeklyCardBody.cardKey), findsNothing);
       expect(find.byKey(MobilityCardView.cardKey), findsOneWidget);
-      expect(find.byKey(GaitTrendEntryBody.entryKey), findsNothing);
-
-      // ── The trend entry sits at the bottom of a graded page ──────────────
-      await mount(mascot: true, stored: yes);
-      expect(find.byKey(GaitTrendEntryBody.entryKey), findsOneWidget);
-      expect(find.text('Week-by-week trends'), findsOneWidget);
 
       // ── The invitation opens the consent page; agreeing writes the card ──
       final client = await mount(mascot: false);
@@ -298,61 +292,64 @@ void main() {
       );
     }
 
-    // ── Trend page: six same-shaped cards, 4 and 12 weeks, ⓘ opens a sheet ─
+    // ── Trends live in the tab's own switch: week has none, 4 weeks and 12
+    // weeks each show the six same-shaped cards, ⓘ opens a sheet ──────────
+    final metrics = [
+      'dailySteps',
+      'cadence',
+      'walkingMinutes',
+      'strideVariation',
+      'symmetry',
+      'doubleSupport',
+    ];
+    // 12 weeks need 28 days worn.
+    final longHistory = {..._history, ...gaitWeek(-2), ...gaitWeek(-1)};
     await withClock(Clock.fixed(_monday), () async {
-      SharedPreferences.setMockInitialValues({});
-      content.value = ProviderScope(
-        key: ValueKey(++mounts),
-        overrides: [
-          realGaitEnabledProvider.overrideWithValue(true),
-          gaitHistoryProvider.overrideWith(() => _History(_history)),
-        ],
-        child: const GaitTrendPage(),
-      );
-      await tester.pumpAndSettle();
+      for (final mascot in [false, true]) {
+        await mount(mascot: mascot, stored: yes);
+        expect(
+          find.byType(GaitWeeklyTrendCards),
+          findsNothing,
+          reason: 'week, mascot=$mascot',
+        );
 
-      final keys = [
-        for (final m in [
-          'dailySteps',
-          'cadence',
-          'walkingMinutes',
-          'strideVariation',
-          'symmetry',
-          'doubleSupport',
-        ])
-          ValueKey('gait-trend-card-$m'),
-      ];
-      final list = find.byType(Scrollable).first;
-      Future<void> allSix() async {
-        for (final k in keys) {
-          await tester.scrollUntilVisible(find.byKey(k), 200, scrollable: list);
-          expect(find.byKey(k), findsOneWidget, reason: '$k');
+        for (final scale in [GaitScale.month, GaitScale.quarter]) {
+          await mount(
+            mascot: mascot,
+            stored: yes,
+            scale: scale,
+            history: longHistory,
+          );
+          expect(find.byType(GaitWeeklyTrendCards), findsOneWidget);
+          for (final m in metrics) {
+            expect(
+              find.byKey(ValueKey('gait-trend-card-$m'), skipOffstage: false),
+              findsOneWidget,
+              reason: '$m ${scale.name} mascot=$mascot',
+            );
+          }
+          // The steps are not drawn a second time as a chart of their own.
+          expect(
+            find.byType(GaitTrendChart, skipOffstage: false),
+            findsNWidgets(metrics.length),
+          );
+          expect(
+            find.textContaining(
+              'Grey = your own usual range',
+              skipOffstage: false,
+            ),
+            findsOneWidget,
+          );
         }
       }
 
       // The week of 11/23 is better than usual on steps (the first card).
-      expect(find.text('More than usual'), findsOneWidget);
-      await allSix();
-
-      await tester.scrollUntilVisible(
-        find.byKey(GaitTrendPage.twelveWeeksKey),
-        -200,
-        scrollable: list,
-      );
-      await tester.tap(find.byKey(GaitTrendPage.twelveWeeksKey));
-      await tester.pumpAndSettle();
-      await allSix();
-
-      // The footer explains the grey band.
-      await tester.scrollUntilVisible(
-        find.textContaining('Grey = your own usual range'),
-        200,
-        scrollable: list,
-      );
+      await mount(mascot: false, stored: yes, scale: GaitScale.month);
+      expect(find.text('More than usual'), findsWidgets);
 
       // Each card's ⓘ opens the existing help sheet, with its evidence part.
       final symmetry = find.byKey(const ValueKey('gait-trend-card-symmetry'));
-      await tester.scrollUntilVisible(symmetry, -200, scrollable: list);
+      await tester.ensureVisible(symmetry);
       await tester.tap(
         find.descendant(of: symmetry, matching: find.byType(IconButton)),
       );

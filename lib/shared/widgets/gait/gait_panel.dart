@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
@@ -9,6 +8,7 @@ import 'package:silversole/shared/models/mobility_card.dart';
 import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
 import 'package:silversole/shared/widgets/gait/gait_charts.dart';
 import 'package:silversole/shared/widgets/gait/gait_topic_sheet.dart';
+import 'package:silversole/shared/widgets/gait/gait_trend_cards.dart';
 import 'package:silversole/shared/widgets/gait/mobility_card_view.dart';
 import 'package:silversole/shared/widgets/section_card.dart';
 
@@ -63,12 +63,25 @@ class GaitAnalysisPanel extends StatelessWidget {
         else ...[
           _Hero(snapshot: snapshot),
 
-          _GroupLabel('gait_group_ability'.tr()),
-          _SpeedChartCard(snapshot: snapshot),
-          for (final metric in snapshot.ability) _MetricTile(metric: metric),
+          if (snapshot.showsWeeklyTrends) ...[
+            _GroupLabel(snapshot.chartLabelKey.tr()),
+            GaitWeeklyTrendCards(
+              weeks: snapshot.scale == GaitScale.month ? 4 : 12,
+            ),
+          ],
 
-          _GroupLabel('gait_group_stability'.tr()),
-          for (final metric in snapshot.stability) _MetricTile(metric: metric),
+          if (snapshot.withoutTrended(snapshot.ability).isNotEmpty ||
+              !snapshot.showsWeeklyTrends)
+            _GroupLabel('gait_group_ability'.tr()),
+          if (!snapshot.showsWeeklyTrends) _SpeedChartCard(snapshot: snapshot),
+          for (final metric in snapshot.withoutTrended(snapshot.ability))
+            _MetricTile(metric: metric),
+
+          if (!snapshot.showsWeeklyTrends ||
+              snapshot.withoutTrended(snapshot.stability).isNotEmpty)
+            _GroupLabel('gait_group_stability'.tr()),
+          for (final metric in snapshot.withoutTrended(snapshot.stability))
+            _MetricTile(metric: metric),
           if (snapshot.hasStanceChart)
             SectionCard(
               title: 'gait_sect_lr_stance'.tr(),
@@ -103,11 +116,6 @@ class GaitAnalysisPanel extends StatelessWidget {
 
         _FallCard(snapshot: snapshot),
         if (snapshot.hasAdvice) _AdviceCard(keys: snapshot.adviceKeys),
-        if (mobility is MobilityGraded)
-          SectionCard(
-            onTap: () => context.push('/gait-trend'),
-            child: const GaitTrendEntryBody(),
-          ),
         _NoteCard(textKey: snapshot.noteKey),
       ],
     );
