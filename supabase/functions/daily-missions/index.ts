@@ -54,6 +54,8 @@ import {
 } from './logic.ts';
 
 const MODEL = 'claude-haiku-5-5';
+// 2026-12-01 user「每日任務也接 Gemini」：有 GEMINI_API_KEY 就用 Gemini（AI Studio 免費方案），否則 ANTHROPIC_API_KEY 的 Claude。
+const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
 const TIMEOUT_MS = 8000;
 const DAILY_CAP = 5000;
 const TABLE = 'daily_mission_plans';
@@ -120,8 +122,9 @@ async function handle(req: Request): Promise<Response> {
   if (userError || !user) return json({ error: 'unauthorized' }, 401);
 
   // 2. No key, no call, no write.
+  const geminiKey = Deno.env.get('GEMINI_API_KEY');
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!apiKey) return fallback('not_configured');
+  if (!geminiKey && !apiKey) return fallback('not_configured');
 
   // 3. The body: the declared size first, so a huge one is never read.
   const declared = Number(req.headers.get('Content-Length'));
@@ -218,21 +221,73 @@ async function handle(req: Request): Promise<Response> {
   };
 
   try {
-    const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 0 });
     const { system, user: content } = buildPrompt(stats, day);
-    const response = await client.messages.parse({
-      model: MODEL,
-      max_tokens: 2000,
-      system,
-      messages: [{ role: 'user', content }],
-      output_config: { effort: 'low', format: zodOutputFormat(Schema) },
-    });
+    let parsed: unknown = null;
+    if (geminiKey) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: 'user', parts: [{ text: content }] }],
+            generationConfig: {
+              temperature: 0.4,
+              maxOutputTokens: 2000,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  greeting: { type: 'STRING' },
+                  missions: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        id: { type: 'STRING', enum: [...MISSION_IDS] },
+                        reason: { type: 'STRING' },
+                      },
+                      required: ['id', 'reason'],
+                    },
+                  },
+                },
+                required: ['greeting', 'missions'],
+              },
+            },
+          }),
+        },
+      );
+      if (!res.ok) throw Object.assign(new Error('gemini'), { name: 'GeminiError', status: res.status });
+      const data = await res.json();
+      const text = (data?.candidates?.[0]?.content?.parts ?? [])
+        .filter((x: { thought?: boolean }) => !x.thought)
+        .map((x: { text?: string }) => x.text ?? '')
+        .join('')
+        .trim();
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = null;
+      }
+    } else {
+      const client = new Anthropic({ apiKey: apiKey!, timeout: TIMEOUT_MS, maxRetries: 0 });
+      const response = await client.messages.parse({
+        model: MODEL,
+        max_tokens: 2000,
+        system,
+        messages: [{ role: 'user', content }],
+        output_config: { effort: 'low', format: zodOutputFormat(Schema) },
+      });
+      parsed = response.stop_reason === 'refusal' ? null : response.parsed_output;
+    }
 
-    if (response.stop_reason === 'refusal' || response.parsed_output == null) {
+    if (parsed == null) {
       await finish('failed', null);
       return fallback('failed');
     }
-    const checked = validateOutput(response.parsed_output);
+    const checked = validateOutput(parsed);
     if (!checked) {
       await finish('failed', null);
       return fallback('failed');
@@ -240,7 +295,17 @@ async function handle(req: Request): Promise<Response> {
     await finish('done', checked);
     return json({ mode: 'ai', ...checked }, 200);
   } catch (e) {
-    logError('claude call failed', e);
+    logError('model call failed', e);
+    const status = (e as { status?: number } | null)?.status;
+    if (status === 429 || status === 503) {
+      // 免費額度限流／暫時忙：放掉今天的位子，下次打開再試。
+      try {
+        await admin.from(TABLE).delete().eq('user_id', userId).eq('day', day).eq('status', 'pending');
+      } catch (e2) {
+        logError('release failed', e2);
+      }
+      return fallback('busy');
+    }
     await finish('failed', null);
     return fallback('failed');
   }
