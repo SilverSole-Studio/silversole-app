@@ -18,7 +18,7 @@ import 'helpers/fake_ai_mission_client.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  final yes = {LocalSavableKey.aiMissionsConsent.value: 'yes'};
+  final yes = {LocalSavableKey.aiFeaturesConsent.value: 'yes'};
 
   ProviderContainer container({
     required bool enabled,
@@ -108,7 +108,7 @@ void main() {
 
   test('consent no: rules only, nothing sent', () async {
     SharedPreferences.setMockInitialValues({
-      LocalSavableKey.aiMissionsConsent.value: 'no',
+      LocalSavableKey.aiFeaturesConsent.value: 'no',
     });
     final client = FakeAiMissionClient(answer: aiPlanFixture());
     final c = container(enabled: true, client: client);

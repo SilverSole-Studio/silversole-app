@@ -21,7 +21,7 @@ import 'helpers/translations.dart';
 final _switch = find.byKey(const Key('ai_missions_switch'));
 final _yes = find.byKey(const Key('ai_consent_yes'));
 final _no = find.byKey(const Key('ai_consent_no'));
-final _consentTitle = find.text('Let AI plan your missions?');
+final _consentTitle = find.text('Let AI write a few lines for you?');
 final _badge = find.text('AI picks');
 
 void main() {
@@ -83,7 +83,7 @@ void main() {
     var c = await mount(
       enabled: false,
       client: off,
-      stored: {LocalSavableKey.aiMissionsConsent.value: 'yes'},
+      stored: {LocalSavableKey.aiFeaturesConsent.value: 'yes'},
     );
     expect(find.widgetWithText(FilledButton, 'Go'), findsNWidgets(3));
     expect(_consentTitle, findsNothing);
@@ -108,11 +108,11 @@ void main() {
       'foot check was and its result',
       'Only when gait tracking is on',
       'steps and cadence and walking minutes and mobility grade',
-      'Dongyu Tech server',
-      'Claude from Anthropic',
-      'Your name and account are not handed to Claude',
-      'keeps only the text the AI wrote for that day',
-      'not these raw numbers',
+      'Weekly gait summary',
+      'Dongyu Tech server first',
+      'Anthropic (Claude)',
+      'Your name and account and phone and email',
+      'keeps only the text the AI wrote',
     ]) {
       expect(find.textContaining(part), findsOneWidget, reason: part);
     }
@@ -124,7 +124,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_consentTitle, findsNothing);
     expect(client.calls, isEmpty);
-    expect(await stored(LocalSavableKey.aiMissionsConsent), 'no');
+    expect(await stored(LocalSavableKey.aiFeaturesConsent), 'no');
     expect(_badge, findsNothing);
     expect(find.textContaining('Good morning'), findsNothing);
     expect(find.widgetWithText(FilledButton, 'Go'), findsNWidgets(3));
@@ -138,7 +138,7 @@ void main() {
     await tester.tap(_yes);
     await tester.pumpAndSettle();
     expect(client.calls, hasLength(1));
-    expect(await stored(LocalSavableKey.aiMissionsConsent), 'yes');
+    expect(await stored(LocalSavableKey.aiFeaturesConsent), 'yes');
     expect(_badge, findsOneWidget);
     // The label is an icon and words, not one of them alone.
     final badgeRow = find
@@ -164,7 +164,7 @@ void main() {
     expect(_badge, findsNothing);
     expect(find.textContaining('Good morning'), findsNothing);
     expect(find.text('Easy and fun to start with'), findsNothing);
-    expect(await stored(LocalSavableKey.aiMissionsConsent), 'no');
+    expect(await stored(LocalSavableKey.aiFeaturesConsent), 'no');
     expect(tester.widget<SwitchListTile>(_switch).value, isFalse);
 
     // 5. Already agreed: no question, the written plan shows at once, and the
@@ -173,7 +173,7 @@ void main() {
     c = await mount(
       enabled: true,
       client: again,
-      stored: {LocalSavableKey.aiMissionsConsent.value: 'yes'},
+      stored: {LocalSavableKey.aiFeaturesConsent.value: 'yes'},
     );
     expect(_consentTitle, findsNothing);
     expect(again.calls, hasLength(1));
@@ -197,7 +197,7 @@ void main() {
     c = await mount(
       enabled: true,
       client: empty,
-      stored: {LocalSavableKey.aiMissionsConsent.value: 'yes'},
+      stored: {LocalSavableKey.aiFeaturesConsent.value: 'yes'},
     );
     expect(empty.calls, hasLength(1));
     expect(_badge, findsNothing);

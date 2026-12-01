@@ -1,9 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/models/gait_analysis_data.dart';
 import 'package:silversole/shared/models/mobility_card.dart';
+import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
 import 'package:silversole/shared/widgets/gait/gait_charts.dart';
 import 'package:silversole/shared/widgets/gait/gait_topic_sheet.dart';
 import 'package:silversole/shared/widgets/gait/mobility_card_view.dart';
@@ -44,6 +46,12 @@ class GaitAnalysisPanelT2 extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
       children: [
+        // The one-line weekly summary leads the tab, once a week has a grade
+        // (while it is still collecting, the mobility card below already says
+        // so, and the sample page has no week to talk about). The mascot's head sits
+        // beside it.
+        if (mobility case final MobilityGraded card)
+          MascotCard(child: AiWeeklyCardBody(mobility: card, mascot: true)),
         _SampleBanner(beta: !snapshot.isSample),
         if (mobility case final card?)
           MascotCard(child: MobilityCardView(card: card)),
@@ -92,6 +100,11 @@ class GaitAnalysisPanelT2 extends StatelessWidget {
 
         _FallCard(snapshot: snapshot),
         if (snapshot.hasAdvice) _AdviceCard(keys: snapshot.adviceKeys),
+        if (mobility is MobilityGraded)
+          MascotCard(
+            onTap: () => context.push('/gait-trend'),
+            child: const GaitTrendEntryBody(),
+          ),
         _NoteCard(textKey: snapshot.noteKey),
       ],
     );
@@ -109,7 +122,9 @@ class _SampleBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MascotCard(
-      key: beta ? GaitAnalysisPanelT2.betaBannerKey : GaitAnalysisPanelT2.sampleBannerKey,
+      key: beta
+          ? GaitAnalysisPanelT2.betaBannerKey
+          : GaitAnalysisPanelT2.sampleBannerKey,
       color: context.mascot.cardWarm,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(

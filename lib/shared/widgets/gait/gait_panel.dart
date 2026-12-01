@@ -1,10 +1,12 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/models/gait_analysis_data.dart';
 import 'package:silversole/shared/models/mobility_card.dart';
+import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
 import 'package:silversole/shared/widgets/gait/gait_charts.dart';
 import 'package:silversole/shared/widgets/gait/gait_topic_sheet.dart';
 import 'package:silversole/shared/widgets/gait/mobility_card_view.dart';
@@ -48,6 +50,11 @@ class GaitAnalysisPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.base,
       children: [
+        // The one-line weekly summary leads the tab, once a week has a grade
+        // (while it is still collecting, the mobility card below already says
+        // so, and the sample page has no week to talk about).
+        if (mobility case final MobilityGraded card)
+          SectionCard(child: AiWeeklyCardBody(mobility: card)),
         _SampleBanner(beta: !snapshot.isSample),
         if (mobility case final card?)
           SectionCard(child: MobilityCardView(card: card)),
@@ -96,6 +103,11 @@ class GaitAnalysisPanel extends StatelessWidget {
 
         _FallCard(snapshot: snapshot),
         if (snapshot.hasAdvice) _AdviceCard(keys: snapshot.adviceKeys),
+        if (mobility is MobilityGraded)
+          SectionCard(
+            onTap: () => context.push('/gait-trend'),
+            child: const GaitTrendEntryBody(),
+          ),
         _NoteCard(textKey: snapshot.noteKey),
       ],
     );
@@ -115,7 +127,9 @@ class _SampleBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final tint = context.tokens.dataOrange;
     return Container(
-      key: beta ? GaitAnalysisPanel.betaBannerKey : GaitAnalysisPanel.sampleBannerKey,
+      key: beta
+          ? GaitAnalysisPanel.betaBannerKey
+          : GaitAnalysisPanel.sampleBannerKey,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: ShapeDecoration(
         color: tint.withValues(alpha: 0.14),

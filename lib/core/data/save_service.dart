@@ -21,7 +21,11 @@ enum LocalSavableKey {
   gaitHistory('gait_history'),
   gameActivity('game_activity'),
   dailyMissionPlan('daily_mission_plan'),
+  // The old 每日任務-only consent. Read once to carry a "no" over; never written
+  // any more (see AiMissionsConsentNotifier).
   aiMissionsConsent('ai_missions_consent'),
+  aiFeaturesConsent('ai_features_consent'),
+  weeklyGaitSummary('weekly_gait_summary'),
   aiMissionsFailedDay('ai_missions_failed_day'),
   fakeSubscription('fake_subscription'),
   diamondExercise('diamond_exercise');

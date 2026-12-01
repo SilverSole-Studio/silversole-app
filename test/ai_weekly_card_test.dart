@@ -1,0 +1,364 @@
+import 'package:clock/clock.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization_loader/easy_localization_loader.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:silversole/core/data/save_service.dart';
+import 'package:silversole/core/gait/daily_gait.dart';
+import 'package:silversole/core/gait/weekly_summary.dart';
+import 'package:silversole/core/theme/theme.dart';
+import 'package:silversole/shared/models/gait_analysis_data.dart';
+import 'package:silversole/shared/pages/ai_consent_page.dart';
+import 'package:silversole/shared/pages/gait_trend_page.dart';
+import 'package:silversole/shared/providers/ai_missions_provider.dart';
+import 'package:silversole/shared/providers/gait_providers.dart';
+import 'package:silversole/shared/providers/weekly_summary_provider.dart';
+import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
+import 'package:silversole/shared/widgets/gait/gait_panel.dart';
+import 'package:silversole/shared/widgets/gait/gait_panel_t2.dart';
+import 'package:silversole/shared/widgets/gait/mobility_card_view.dart';
+
+import 'helpers/fake_weekly_summary_client.dart';
+import 'helpers/gait_weeks.dart';
+import 'helpers/translations.dart';
+
+/// Monday morning: week 11/23 is over and its steps were better than usual.
+final _monday = DateTime(2026, 11, 30, 9);
+final _history = {...gaitUsual(3), ...gaitWeek(3, steps: 3900)};
+
+const _fallbackSentence = 'That week mainly: more steps each day';
+const _aiSentence = '這週走得比平常多。';
+
+class _History extends GaitHistoryNotifier {
+  _History(this._history);
+  final Map<String, DailyGait> _history;
+
+  @override
+  Map<String, DailyGait> build() => _history;
+}
+
+final _mascotHead = find.byWidgetPredicate(
+  (w) =>
+      w is Image &&
+      w.image is AssetImage &&
+      (w.image as AssetImage).assetName == 'assets/mascot-assets/happy.webp',
+);
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  // One mount of EasyLocalization for the whole file; every case swaps its own
+  // provider scope in beneath it.
+  testWidgets('the AI card: three states, both panels, the consent page', (
+    tester,
+  ) async {
+    await EasyLocalization.ensureInitialized();
+    final content = ValueNotifier<Widget>(const SizedBox());
+    addTearDown(content.dispose);
+
+    await tester.pumpWidget(
+      EasyLocalization(
+        supportedLocales: const [Locale('en'), Locale('zh', 'TW')],
+        path: 'assets/translations/strings.csv',
+        assetLoader: CsvAssetLoader(),
+        fallbackLocale: const Locale('en'),
+        child: Builder(
+          builder: (context) => MaterialApp(
+            locale: context.locale,
+            supportedLocales: context.supportedLocales,
+            localizationsDelegates: context.localizationDelegates,
+            theme: appTheme(Brightness.light),
+            home: Scaffold(
+              body: ValueListenableBuilder(
+                valueListenable: content,
+                builder: (_, widget, _) => widget,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settleTranslations(tester);
+
+    var mounts = 0;
+    Future<FakeWeeklySummaryClient> mount({
+      required bool mascot,
+      bool aiOn = true,
+      Map<String, Object> stored = const {},
+      FakeWeeklySummaryClient? client,
+      Map<String, DailyGait>? history,
+    }) async {
+      SharedPreferences.setMockInitialValues(stored);
+      final fake = client ?? FakeWeeklySummaryClient();
+      mounts++;
+      content.value = ProviderScope(
+        key: ValueKey(mounts),
+        retry: (_, _) => null,
+        overrides: [
+          aiMissionsEnabledProvider.overrideWithValue(aiOn),
+          realGaitEnabledProvider.overrideWithValue(true),
+          weeklySummaryClientProvider.overrideWithValue(fake),
+          gaitHistoryProvider.overrideWith(() => _History(history ?? _history)),
+        ],
+        child: Theme(
+          data: mascot ? appThemeT2() : appTheme(Brightness.light),
+          child: Material(
+            child: SingleChildScrollView(
+              child: Consumer(
+                builder: (_, ref, _) {
+                  final snapshot = ref.watch(
+                    gaitViewSnapshotProvider(GaitScale.week),
+                  );
+                  final mobility = ref.watch(mobilityCardProvider);
+                  return mascot
+                      ? GaitAnalysisPanelT2(
+                          snapshot: snapshot,
+                          mobility: mobility,
+                        )
+                      : GaitAnalysisPanel(
+                          snapshot: snapshot,
+                          mobility: mobility,
+                        );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+      return fake;
+    }
+
+    final yes = {LocalSavableKey.aiFeaturesConsent.value: 'yes'};
+    final sentence = find.byKey(AiWeeklyCardBody.sentenceKey);
+    String shown() => tester.widget<Text>(sentence).data!;
+
+    await withClock(Clock.fixed(_monday), () async {
+      // ── AI wrote it: its sentence, a note, three lines behind a tap ──────
+      for (final mascot in [false, true]) {
+        final client = await mount(mascot: mascot, stored: yes);
+        expect(client.calls, hasLength(1), reason: 'mascot=$mascot');
+        expect(shown(), _aiSentence);
+        expect(
+          find.text('AI looks at your record once a week'),
+          findsOneWidget,
+        );
+        expect(find.byKey(AiWeeklyCardBody.linesKey), findsNothing);
+        // The AI card leads the page, above the mobility card.
+        expect(
+          tester.getTopLeft(find.byKey(AiWeeklyCardBody.cardKey)).dy,
+          lessThan(tester.getTopLeft(find.byKey(MobilityCardView.cardKey)).dy),
+        );
+        await tester.ensureVisible(find.byKey(AiWeeklyCardBody.toggleKey));
+        await tester.tap(find.byKey(AiWeeklyCardBody.toggleKey));
+        await tester.pump();
+        expect(find.byKey(AiWeeklyCardBody.linesKey), findsOneWidget);
+        expect(find.text('這週走路量比平常多。'), findsOneWidget);
+        expect(find.text('今天一起動一動吧。'), findsOneWidget);
+        // The mascot's head is on the mascot look only.
+        expect(_mascotHead, mascot ? findsOneWidget : findsNothing);
+      }
+
+      // ── The app's own sentence: declined by the server, offline ──────────
+      for (final result in <WeeklyAiResult>[
+        const WeeklyAiRefused(),
+        const WeeklyAiUnreachable(),
+      ]) {
+        await mount(
+          mascot: false,
+          stored: yes,
+          client: FakeWeeklySummaryClient(result: result),
+        );
+        expect(shown(), _fallbackSentence, reason: '$result');
+        expect(find.byKey(AiWeeklyCardBody.toggleKey), findsNothing);
+        expect(find.byKey(AiWeeklyCardBody.inviteKey), findsNothing);
+      }
+
+      // ── Not agreed yet: the app's sentence and one quiet invitation ──────
+      for (final mascot in [false, true]) {
+        final client = await mount(mascot: mascot);
+        expect(client.calls, isEmpty);
+        expect(shown(), _fallbackSentence);
+        expect(find.byKey(AiWeeklyCardBody.inviteKey), findsOneWidget);
+        expect(find.byKey(AiWeeklyCardBody.toggleKey), findsNothing);
+      }
+
+      // Declined earlier: the sentence only, no nagging.
+      await mount(
+        mascot: false,
+        stored: {LocalSavableKey.aiFeaturesConsent.value: 'no'},
+      );
+      expect(shown(), _fallbackSentence);
+      expect(find.byKey(AiWeeklyCardBody.inviteKey), findsNothing);
+
+      // ── AI switched off in this build: the sentence, nothing about AI ────
+      final off = await mount(mascot: false, aiOn: false, stored: yes);
+      expect(off.calls, isEmpty);
+      expect(shown(), _fallbackSentence);
+      expect(find.byKey(AiWeeklyCardBody.inviteKey), findsNothing);
+      expect(find.byKey(AiWeeklyCardBody.toggleKey), findsNothing);
+
+      // ── Still collecting: no AI card; the mobility card says so ──────────
+      await mount(mascot: false, stored: yes, history: gaitUsual(2));
+      expect(find.byKey(AiWeeklyCardBody.cardKey), findsNothing);
+      expect(find.byKey(MobilityCardView.cardKey), findsOneWidget);
+      expect(find.byKey(GaitTrendEntryBody.entryKey), findsNothing);
+
+      // ── The trend entry sits at the bottom of a graded page ──────────────
+      await mount(mascot: true, stored: yes);
+      expect(find.byKey(GaitTrendEntryBody.entryKey), findsOneWidget);
+      expect(find.text('Week-by-week trends'), findsOneWidget);
+
+      // ── The invitation opens the consent page; agreeing writes the card ──
+      final client = await mount(mascot: false);
+      await tester.ensureVisible(find.byKey(AiWeeklyCardBody.inviteKey));
+      await tester.tap(find.byKey(AiWeeklyCardBody.inviteKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Let AI write a few lines for you?'), findsOneWidget);
+      expect(find.byKey(const Key('ai_consent_item_weekly')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('ai_consent_yes')));
+      await tester.pumpAndSettle();
+      expect(client.calls, hasLength(1));
+      expect(shown(), _aiSentence);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(LocalSavableKey.aiFeaturesConsent.value), 'yes');
+
+      // "Do not agree" saves a no and the page goes away without a warning.
+      await mount(mascot: false);
+      await tester.ensureVisible(find.byKey(AiWeeklyCardBody.inviteKey));
+      await tester.tap(find.byKey(AiWeeklyCardBody.inviteKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('ai_consent_no')));
+      await tester.pumpAndSettle();
+      expect(shown(), _fallbackSentence);
+      expect(find.byKey(AiWeeklyCardBody.inviteKey), findsNothing);
+      expect(
+        (await SharedPreferences.getInstance()).getString(
+          LocalSavableKey.aiFeaturesConsent.value,
+        ),
+        'no',
+      );
+
+      // Closing the page without answering leaves it unanswered: asked again.
+      await mount(mascot: false);
+      await tester.ensureVisible(find.byKey(AiWeeklyCardBody.inviteKey));
+      await tester.tap(find.byKey(AiWeeklyCardBody.inviteKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('ai_consent_close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(AiWeeklyCardBody.inviteKey), findsOneWidget);
+      expect(
+        (await SharedPreferences.getInstance()).getString(
+          LocalSavableKey.aiFeaturesConsent.value,
+        ),
+        isNull,
+      );
+    });
+
+    // ── The consent page: what is sent, where, why, and the way out ───────
+    content.value = ProviderScope(
+      key: ValueKey(++mounts),
+      child: const AiConsentPage(),
+    );
+    await tester.pumpAndSettle();
+    for (final part in [
+      'What is sent',
+      'Where it goes',
+      'What it is for',
+      'If you do not agree',
+      'You can change your mind',
+      'Anthropic (Claude)',
+      'Dongyu Tech server first',
+      'Weekly gait summary',
+      'Everything else works as usual',
+      'Settings under AI features',
+    ]) {
+      expect(
+        find.textContaining(part, skipOffstage: false),
+        findsWidgets,
+        reason: part,
+      );
+    }
+    // Two equal buttons: "Do not agree" is as easy to reach as "Agree".
+    expect(find.widgetWithText(FilledButton, 'Agree'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Do not agree'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const Key('ai_consent_yes'))),
+      tester.getSize(find.byKey(const Key('ai_consent_no'))),
+    );
+    // None of the words the product does not use.
+    for (final banned in ['treatment', 'diagnos', 'prescri']) {
+      expect(
+        find.textContaining(banned, skipOffstage: false),
+        findsNothing,
+        reason: banned,
+      );
+    }
+
+    // ── Trend page: six same-shaped cards, 4 and 12 weeks, ⓘ opens a sheet ─
+    await withClock(Clock.fixed(_monday), () async {
+      SharedPreferences.setMockInitialValues({});
+      content.value = ProviderScope(
+        key: ValueKey(++mounts),
+        overrides: [
+          realGaitEnabledProvider.overrideWithValue(true),
+          gaitHistoryProvider.overrideWith(() => _History(_history)),
+        ],
+        child: const GaitTrendPage(),
+      );
+      await tester.pumpAndSettle();
+
+      final keys = [
+        for (final m in [
+          'dailySteps',
+          'cadence',
+          'walkingMinutes',
+          'strideVariation',
+          'symmetry',
+          'doubleSupport',
+        ])
+          ValueKey('gait-trend-card-$m'),
+      ];
+      final list = find.byType(Scrollable).first;
+      Future<void> allSix() async {
+        for (final k in keys) {
+          await tester.scrollUntilVisible(find.byKey(k), 200, scrollable: list);
+          expect(find.byKey(k), findsOneWidget, reason: '$k');
+        }
+      }
+
+      // The week of 11/23 is better than usual on steps (the first card).
+      expect(find.text('More than usual'), findsOneWidget);
+      await allSix();
+
+      await tester.scrollUntilVisible(
+        find.byKey(GaitTrendPage.twelveWeeksKey),
+        -200,
+        scrollable: list,
+      );
+      await tester.tap(find.byKey(GaitTrendPage.twelveWeeksKey));
+      await tester.pumpAndSettle();
+      await allSix();
+
+      // The footer explains the grey band.
+      await tester.scrollUntilVisible(
+        find.textContaining('Grey = your own usual range'),
+        200,
+        scrollable: list,
+      );
+
+      // Each card's ⓘ opens the existing help sheet, with its evidence part.
+      final symmetry = find.byKey(const ValueKey('gait-trend-card-symmetry'));
+      await tester.scrollUntilVisible(symmetry, -200, scrollable: list);
+      await tester.tap(
+        find.descendant(of: symmetry, matching: find.byType(IconButton)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Left-right balance'), findsWidgets);
+      expect(find.text('Evidence'), findsOneWidget);
+    });
+  });
+}

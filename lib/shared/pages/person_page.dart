@@ -11,6 +11,8 @@ import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/system_font_scale.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/models/list_tile_data_model.dart';
+import 'package:silversole/shared/pages/ai_consent_page.dart';
+import 'package:silversole/shared/providers/ai_missions_provider.dart';
 import 'package:silversole/shared/models/user_identity.dart';
 import 'package:silversole/shared/providers/friends_provider.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
@@ -293,6 +295,8 @@ class _PersonPageState extends ConsumerState<PersonPage> {
                   showChevron: true,
                   onTap: () => context.push('/app-icon'),
                 ),
+                if (ref.watch(aiMissionsEnabledProvider))
+                  const _AiFeaturesRow(),
                 SettingsRow(
                   icon: LucideIcons.shieldCheck,
                   title: 'privacy_policy'.tr(),
@@ -327,6 +331,40 @@ class _PersonPageState extends ConsumerState<PersonPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The AI features switch: on shows the consent page first (so what is sent
+/// is always in front of the wearer when they agree), off stops anything being
+/// sent. Only in builds with `AI_MISSIONS` on.
+class _AiFeaturesRow extends ConsumerWidget {
+  const _AiFeaturesRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final consent = ref.watch(aiMissionsConsentProvider).value;
+    final on = consent == AiMissionsConsent.yes;
+    Future<void> toggle(bool value) async {
+      if (!value) {
+        await ref
+            .read(aiMissionsConsentProvider.notifier)
+            .set(AiMissionsConsent.no);
+        return;
+      }
+      await askAiConsent(context, ref);
+    }
+
+    return SettingsRow(
+      icon: LucideIcons.sparkles,
+      title: 'ai_features_title'.tr(),
+      subtitle: (on ? 'ai_features_on' : 'ai_features_off').tr(),
+      onTap: consent == null ? null : () => toggle(!on),
+      trailing: Switch(
+        key: const Key('ai_features_switch'),
+        value: on,
+        onChanged: consent == null ? null : toggle,
       ),
     );
   }

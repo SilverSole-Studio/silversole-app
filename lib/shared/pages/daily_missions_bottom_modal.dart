@@ -10,6 +10,7 @@ import 'package:silversole/core/missions/mission_plan.dart';
 import 'package:silversole/core/missions/rule_planner.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
+import 'package:silversole/shared/pages/ai_consent_page.dart';
 import 'package:silversole/shared/providers/ai_missions_provider.dart';
 import 'package:silversole/shared/providers/game_activity_provider.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
@@ -76,8 +77,9 @@ const _missionIcons = <String, IconData>{
 /// pedometer of its own to count it with.
 ///
 /// Only with `AI_MISSIONS` on ([aiMissionsEnabledProvider]): the first opening
-/// asks whether the wearer agrees to have their numbers sent so Claude can
-/// write the day's wording, the bottom of the sheet has a switch to change
+/// shows the AI consent page ([AiConsentPage], shared with the weekly gait
+/// sentence) to ask whether the wearer agrees to have their numbers sent so
+/// Claude can write the day's wording, the bottom of the sheet has a switch to change
 /// that, and a plan the server wrote shows its greeting, each mission's
 /// reason and an "AI picks" label. With it off none of that exists.
 class DailyMissionsSheet extends ConsumerStatefulWidget {
@@ -101,7 +103,7 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
     if (!ref.read(aiMissionsEnabledProvider)) return;
     final consent = await ref.read(aiMissionsConsentProvider.future);
     if (!mounted || consent != AiMissionsConsent.unset) return;
-    final agreed = await _askConsent(context);
+    final agreed = await showAiConsentPage(context);
     if (agreed == null) return;
     await ref
         .read(aiMissionsConsentProvider.notifier)
@@ -113,7 +115,7 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
   Future<void> _onSwitch(bool on) async {
     final notifier = ref.read(aiMissionsConsentProvider.notifier);
     if (!on) return notifier.set(AiMissionsConsent.no);
-    final agreed = await _askConsent(context);
+    final agreed = await showAiConsentPage(context);
     if (agreed == true) await notifier.set(AiMissionsConsent.yes);
   }
 
@@ -265,55 +267,6 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
       ),
     );
   }
-}
-
-/// Asks whether the numbers may be sent. True for agree, false for "not now",
-/// null when the dialog is closed some other way.
-Future<bool?> _askConsent(BuildContext context) {
-  return showDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) {
-      const bullets = [
-        'ai_missions_consent_item_games',
-        'ai_missions_consent_item_plays',
-        'ai_missions_consent_item_check',
-        'ai_missions_consent_item_gait',
-      ];
-      return AlertDialog(
-        title: Text('ai_missions_consent_title'.tr()),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('ai_missions_consent_intro'.tr()),
-              const SizedBox(height: AppSpacing.sm),
-              for (final key in bullets)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Text('・${key.tr()}'),
-                ),
-              const SizedBox(height: AppSpacing.sm),
-              Text('ai_missions_consent_outro'.tr()),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            key: const Key('ai_consent_no'),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text('ai_missions_consent_no'.tr()),
-          ),
-          FilledButton(
-            key: const Key('ai_consent_yes'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text('ai_missions_consent_yes'.tr()),
-          ),
-        ],
-      );
-    },
-  );
 }
 
 /// The "AI picks" label by the sheet's title: an icon and words, so it does
