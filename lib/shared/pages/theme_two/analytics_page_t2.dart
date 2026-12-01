@@ -11,8 +11,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:silversole/core/utils/pressure_shares.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/models/gait_analysis_data.dart';
+import 'package:silversole/shared/providers/coach_providers.dart';
 import 'package:silversole/shared/providers/gait_providers.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
+import 'package:silversole/shared/widgets/coach/coach_card_view.dart';
+import 'package:silversole/shared/widgets/fitness/fitness_entry_card.dart';
 import 'package:silversole/shared/widgets/foot_pressure_heatmap.dart';
 import 'package:silversole/shared/widgets/gait/gait_panel_t2.dart';
 import 'package:silversole/shared/widgets/gait/gait_raw_record_button.dart';
@@ -100,6 +103,12 @@ class _AnalyticsPageT2State extends ConsumerState<AnalyticsPageT2> {
                 const SizedBox(height: 14),
                 if (ref.watch(devToolsVisibleProvider)) ...[
                   const GaitRawRecordButton(),
+                  const SizedBox(height: 14),
+                ],
+                const FitnessEntryCardT2(),
+                const SizedBox(height: 14),
+                if (ref.watch(coachCardProvider).value case final coach?) ...[
+                  CoachCardViewT2(data: coach),
                   const SizedBox(height: 14),
                 ],
                 GaitAnalysisPanelT2(

@@ -9,6 +9,8 @@ import 'package:silversole/core/missions/mission_plan.dart';
 import 'package:silversole/core/utils/foot_check_rating.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 
+import 'coach/coach_test_support.dart' as coach;
+
 /// Noon on 1 November 2026, a Sunday.
 final _today = DateTime(2026, 11, 1, 12);
 
@@ -209,6 +211,59 @@ void main() {
         ),
       );
       expect(stats.containsKey('gait'), isFalse);
+    });
+
+    group('focus', () {
+      List<Object?>? focus({
+        Map<String, DailyGait>? gait,
+        FootCheckRecord? foot,
+      }) =>
+          _stats(
+                buildAiMissionBody(
+                  today: _today,
+                  activity: const GameActivityLog(),
+                  lastFootCheck: foot,
+                  gaitHistory: gait,
+                ),
+              )['focus']
+              as List<Object?>?;
+
+      final rearHeavy = coach.footCheck(0.2, _today, daysAgo: 2);
+
+      test('is left out while step tracking is off, even with a finding', () {
+        expect(focus(foot: rearHeavy), isNull);
+      });
+
+      test('is left out when there is nothing to practise', () {
+        expect(focus(gait: const {}), isNull);
+        expect(
+          focus(gait: const {}, foot: coach.footCheck(0.4, _today)),
+          isNull,
+        );
+      });
+
+      test(
+        'carries the area names, from the foot check and from the weeks',
+        () {
+          expect(focus(gait: const {}, foot: rearHeavy), ['rearfootHeavy']);
+          // Three usual weeks, then one with only the steps down.
+          final history = {
+            for (var w = 0; w < 3; w++)
+              ...coach.gaitWeek(DateTime(2026, 10, 5 + 7 * w)),
+            ...coach.gaitWeek(DateTime(2026, 10, 26), steps: 2100),
+          };
+          expect(focus(gait: history), ['walkMore']);
+        },
+      );
+
+      test('names only, at most three, most pressing first', () {
+        final history = coach.usualThenAllLow(DateTime(2026, 10, 5));
+        final names = focus(gait: history, foot: rearHeavy)!;
+        // Every measure is down and the foot check is rear-heavy: five areas
+        // are found, three are sent. The rear-heavy one has no score and
+        // walkMore the mildest, so they are the two left out.
+        expect(names, ['rhythm', 'leftRight', 'steadiness']);
+      });
     });
 
     test('gait numbers are held to the server ranges', () {

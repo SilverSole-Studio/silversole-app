@@ -1,4 +1,5 @@
-import 'package:collection/collection.dart';
+import 'package:silversole/core/coach/training_map.dart';
+import 'package:silversole/core/coach/weakness_detector.dart';
 import 'package:silversole/core/gait/daily_gait.dart';
 import 'package:silversole/core/gait/mobility_grade.dart';
 import 'package:silversole/core/missions/game_activity_store.dart';
@@ -13,6 +14,9 @@ const missionsPerDay = 3;
 /// the same window decides which games count as played lately.
 const _recentDays = 3;
 
+/// How many practice findings (G2) may put a game in the plan.
+const _maxFocusMissions = 2;
+
 /// Earlier days with data needed before yesterday's steps are compared.
 const _minBaselineDays = 3;
 
@@ -22,8 +26,10 @@ const _minBaselineDays = 3;
 /// In order:
 /// 1. no foot check in the last three days → `foot_check`;
 /// 2. only with [gaitHistory] (null while step tracking is off): yesterday's
-///    steps well under the week before → `walkgroup`; the latest graded week's
-///    cadence graded D or E → `rhythm`;
+///    steps well under the week before → `walkgroup`; then the first two
+///    findings of [detectWeaknesses] (what the weekly grades and the last
+///    foot check say could use practice), each giving the first game of its
+///    [trainingMap] entry that is not in the plan yet;
 /// 3. the rest from the games (nine plus 踩進老街): those not played in the last
 ///    three days first, the rotation start moving a place every day of the
 ///    year; when too few are left, the ones played longest ago.
@@ -53,7 +59,17 @@ MissionPlan planByRules({
   if (gaitHistory != null) {
     if (_stepsLow(gaitHistory, today)) pick('walkgroup');
     final weeks = mobility ?? gradeMobility(gaitHistory, today: today);
-    if (_cadenceLow(weeks)) pick('rhythm');
+    final findings = detectWeaknesses(
+      weeks: weeks,
+      footCheck: lastFootCheck,
+      today: today,
+    );
+    for (final finding in findings.take(_maxFocusMissions)) {
+      final game = gamesFor(
+        finding.area,
+      ).where((id) => !picks.contains(id)).firstOrNull;
+      if (game != null) pick(game);
+    }
   }
 
   final games = MissionCatalog.gameIds;
@@ -105,11 +121,4 @@ bool _stepsLow(Map<String, DailyGait> history, DateTime today) {
   if (days < _minBaselineDays) return false;
   // steps < 0.7 × (total / days)
   return yesterday.steps * days * 10 < total * 7;
-}
-
-/// G2: the latest week that has a grade has its cadence graded D or E.
-bool _cadenceLow(List<WeekMobility> weeks) {
-  final latest = weeks.lastWhereOrNull((w) => w.grade != null);
-  final grade = latest?.metrics[MobilityMetric.cadence]?.grade;
-  return grade == MobilityGrade.d || grade == MobilityGrade.e;
 }

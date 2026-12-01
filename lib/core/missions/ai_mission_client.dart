@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
+import 'package:silversole/core/coach/weakness_detector.dart';
 import 'package:silversole/core/gait/daily_gait.dart';
 import 'package:silversole/core/gait/mobility_grade.dart';
 import 'package:silversole/core/missions/game_activity_store.dart';
@@ -18,6 +19,9 @@ const aiMissionsTimeout = Duration(seconds: 12);
 /// Rounds from yesterday and distinct games from the week the server takes.
 const _maxYesterdayRounds = 20;
 const _maxWeekGames = 30;
+
+/// Most focus areas sent.
+const _maxFocus = 3;
 
 /// How a request to the server ended.
 enum AiMissionOutcome {
@@ -75,6 +79,10 @@ abstract class AiMissionClient {
 /// - `gait`: only when [gaitHistory] is given (step tracking is on) — yesterday's
 ///   steps, cadence and walking minutes, and the latest graded week's
 ///   mobility grade. Left out when there is nothing in it.
+/// - `focus`: only when [gaitHistory] is given — the names of the first three
+///   `FocusArea`s [detectWeaknesses] finds (`walkMore`, `rhythm`, `leftRight`,
+///   `steadiness`, `rearfootHeavy`), most pressing first. Left out when there
+///   are none.
 Map<String, Object?> buildAiMissionBody({
   required DateTime today,
   required GameActivityLog activity,
@@ -117,6 +125,16 @@ Map<String, Object?> buildAiMissionBody({
   final gait = gaitHistory == null
       ? null
       : _gaitStats(gaitHistory, today: today, yesterday: yesterday);
+  final focus = gaitHistory == null
+      ? const <String>[]
+      : [
+          for (final f in detectWeaknesses(
+            weeks: gradeMobility(gaitHistory, today: today),
+            footCheck: lastFootCheck,
+            today: today,
+          ).take(_maxFocus))
+            f.area.name,
+        ];
 
   return {
     'day': gaitDateKey(today),
@@ -133,6 +151,7 @@ Map<String, Object?> buildAiMissionBody({
           : calendarDaysBetween(lastFootCheck.takenAt, today).clamp(0, 365),
       'foot_check_rating': lastFootCheck?.rating.name,
       'gait': ?gait,
+      if (focus.isNotEmpty) 'focus': focus,
     },
   };
 }

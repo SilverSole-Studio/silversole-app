@@ -28,7 +28,12 @@ enum LocalSavableKey {
   weeklyGaitSummary('weekly_gait_summary'),
   aiMissionsFailedDay('ai_missions_failed_day'),
   fakeSubscription('fake_subscription'),
-  diamondExercise('diamond_exercise');
+  diamondExercise('diamond_exercise'),
+  focusProgress('focus_progress'),
+  // 體適能：出生年、性別（選填，只存在這支手機）與小測驗結果。
+  profileBirthYear('profile_birth_year'),
+  profileSex('profile_sex'),
+  fitnessResults('fitness_results');
 
   const LocalSavableKey(this.value);
 

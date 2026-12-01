@@ -8,6 +8,8 @@ import 'package:silversole/core/missions/rule_planner.dart';
 import 'package:silversole/core/utils/foot_check_rating.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 
+import 'coach/coach_test_support.dart' as coach;
+
 void main() {
   // Day 305 of the year: the rotation starts at `hop`.
   final today = DateTime(2026, 11, 1, 10);
@@ -171,10 +173,11 @@ void main() {
       Map<String, DailyGait>? gait,
       List<WeekMobility>? mobility,
       bool footDone = true,
+      FootCheckRecord? foot,
     }) => planByRules(
       today: day,
       activity: none,
-      lastFootCheck: footDone ? checked : null,
+      lastFootCheck: footDone ? (foot ?? checked) : null,
       gaitHistory: gait,
       mobility: mobility,
     );
@@ -385,5 +388,135 @@ void main() {
         expect(ids(p), ['rhythm', 'hop', 'quiz']);
       },
     );
+
+    group('G2: what the record says could use practice', () {
+      WeekMobility lowWeek(Map<MobilityMetric, double> scores) => coach.week(
+        0,
+        metrics: {for (final m in scores.keys) m: MobilityGrade.d},
+        scores: scores,
+      );
+      FootCheckRecord rearHeavy() => coach.footCheck(0.2, day, daysAgo: 1);
+
+      test('a finding brings in the first game of its list', () {
+        // steadiness: ski first. The rotation alone gives canoe, fish, ski.
+        expect(
+          ids(
+            plan(
+              gait: const {},
+              mobility: [
+                lowWeek({MobilityMetric.doubleSupport: -0.8}),
+              ],
+            ),
+          ),
+          ['ski', 'canoe', 'fish'],
+        );
+        final first = {
+          MobilityMetric.symmetry: 'canoe',
+          MobilityMetric.dailySteps: 'walkgroup',
+          MobilityMetric.strideVariation: 'rhythm',
+          MobilityMetric.cadence: 'rhythm',
+        };
+        for (final e in first.entries) {
+          final plan0 = plan(
+            gait: const {},
+            mobility: [
+              lowWeek({e.key: -0.8}),
+            ],
+          );
+          expect(ids(plan0).first, e.value, reason: '${e.key}');
+        }
+      });
+
+      test('only the first two findings count, most pressing first', () {
+        final weeks = [
+          lowWeek({
+            MobilityMetric.symmetry: -0.6,
+            MobilityMetric.doubleSupport: -1.9,
+            MobilityMetric.dailySteps: -1.0,
+          }),
+        ];
+        // steadiness (-1.9) then walkMore (-1.0): ski, walkgroup. leftRight
+        // (-0.6) is third and left out; canoe comes from the rotation.
+        expect(ids(plan(gait: const {}, mobility: weeks)), [
+          'ski',
+          'walkgroup',
+          'canoe',
+        ]);
+      });
+
+      test('a game already in the plan is not taken again', () {
+        final weeks = [
+          lowWeek({MobilityMetric.dailySteps: -1.0}),
+        ];
+        final low = steps({1: 100, 2: 1000, 3: 1000, 4: 1000});
+        // G1 already put walkgroup in; the walkMore finding has no other
+        // game, so the rotation fills the rest.
+        expect(ids(plan(gait: low, mobility: weeks)), [
+          'walkgroup',
+          'canoe',
+          'fish',
+        ]);
+        // A rear-heavy foot check as the second finding gets its own game.
+        expect(ids(plan(gait: low, mobility: weeks, foot: rearHeavy())), [
+          'walkgroup',
+          'hop',
+          'canoe',
+        ]);
+      });
+
+      test('a rear-heavy foot check counts, but only with step tracking on', () {
+        expect(
+          ids(plan(gait: const {}, mobility: const [], foot: rearHeavy())),
+          ['hop', 'canoe', 'fish'],
+        );
+        expect(ids(plan(foot: rearHeavy())), ['canoe', 'fish', 'ski']);
+        // A check 30 days old is not used (and is old enough to be asked again).
+        expect(
+          ids(
+            plan(
+              gait: const {},
+              mobility: const [],
+              foot: coach.footCheck(0.2, day, daysAgo: 30),
+            ),
+          ),
+          ['foot_check', 'canoe', 'fish'],
+        );
+      });
+
+      test('the foot check mission still comes first, then the findings', () {
+        expect(
+          ids(
+            plan(
+              gait: const {},
+              footDone: false,
+              mobility: [
+                lowWeek({
+                  MobilityMetric.symmetry: -1.0,
+                  MobilityMetric.doubleSupport: -0.5,
+                }),
+              ],
+            ),
+          ),
+          ['foot_check', 'canoe', 'ski'],
+        );
+      });
+
+      test(
+        'an ungraded week adds nothing, and the same input gives the same plan',
+        () {
+          final weeks = [
+            coach.week(
+              0,
+              grade: null,
+              metrics: {MobilityMetric.symmetry: MobilityGrade.e},
+            ),
+          ];
+          final a = plan(gait: const {}, mobility: weeks);
+          final b = plan(gait: const {}, mobility: weeks);
+          expect(ids(a), ['canoe', 'fish', 'ski']);
+          expect(ids(a), ids(b));
+        },
+      );
+    });
   });
 }

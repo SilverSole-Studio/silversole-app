@@ -81,6 +81,40 @@ export const PENDING_STALE_MS = 60_000;
 const FOOT_CHECK_RATINGS = ['good', 'veryGood', 'excellent'] as const;
 const MOBILITY_GRADES = ['a', 'b', 'c', 'd', 'e'] as const;
 
+/**
+ * App 的 FocusArea（lib/core/coach/focus_area.dart）。App 只送這幾個名字，
+ * 其他的整個請求不收。順序不代表什麼，App 送來的順序才是迫切的順序。
+ */
+export const FOCUS_AREAS = [
+  'walkMore',
+  'rhythm',
+  'leftRight',
+  'steadiness',
+  'rearfootHeavy',
+] as const;
+export type FocusAreaName = (typeof FOCUS_AREAS)[number];
+
+/** 最多收幾個 focus。 */
+export const MAX_FOCUS = 3;
+
+/** 每個 focus 在提示詞裡的說法，跟 App 的 strings.csv 同一套。 */
+export const FOCUS_NAMES: Record<FocusAreaName, string> = {
+  walkMore: '多走一點',
+  rhythm: '練穩定的節奏',
+  leftRight: '練左右平均',
+  steadiness: '練站穩',
+  rearfootHeavy: '練前腳掌出力',
+};
+
+/** 對應的遊戲（跟 App 的 training_map.dart 同一份，最適合的在前）。 */
+export const FOCUS_GAMES: Record<FocusAreaName, readonly MissionId[]> = {
+  walkMore: ['walkgroup'],
+  rhythm: ['rhythm', 'bike'],
+  leftRight: ['canoe', 'fish', 'ski'],
+  steadiness: ['ski', 'canoe', 'hop'],
+  rearfootHeavy: ['hop', 'walkgroup'],
+};
+
 const SLUG_PATTERN = /^[a-z0-9_-]{1,32}$/;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MS_PER_DAY = 86_400_000;
@@ -101,6 +135,7 @@ export type MissionStats = {
   foot_check_days_ago: number | null;
   foot_check_rating: (typeof FOOT_CHECK_RATINGS)[number] | null;
   gait?: GaitStats;
+  focus?: FocusAreaName[];
 };
 export type ValidInput = { day: string; stats: MissionStats };
 export type InputResult =
@@ -251,6 +286,18 @@ export function validateInput(body: unknown, now: Date = new Date()): InputResul
     stats.gait = gait;
   }
 
+  // focus (optional): at most MAX_FOCUS known names, no repeats.
+  if (s.focus !== undefined && s.focus !== null) {
+    if (!Array.isArray(s.focus) || s.focus.length > MAX_FOCUS) return fail('focus');
+    const focus: FocusAreaName[] = [];
+    for (const f of s.focus) {
+      const name = FOCUS_AREAS.find((x) => x === f);
+      if (name === undefined || focus.includes(name)) return fail('focus');
+      focus.push(name);
+    }
+    if (focus.length > 0) stats.focus = focus;
+  }
+
   return { ok: true, value: { day, stats } };
 }
 
@@ -348,6 +395,13 @@ export function buildPrompt(
       parts.push(`行動力等級 ${g.mobility_grade.toUpperCase()}（只跟自己過去比）`);
     }
     if (parts.length > 0) lines.push(`- 昨天的步態紀錄：${parts.join('、')}`);
+  }
+  if (stats.focus && stats.focus.length > 0) {
+    const parts = stats.focus.map((f) => {
+      const games = FOCUS_GAMES[f].map((id) => MISSION_NAMES[id]).join('、');
+      return `${FOCUS_NAMES[f]}（可以排：${games}）`;
+    });
+    lines.push(`- 這位長輩最近可以多練：${parts.join('；')}`);
   }
   lines.push('');
   lines.push('任務清單（id：名稱）：');
