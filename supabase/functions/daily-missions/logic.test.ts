@@ -433,3 +433,18 @@ test('classifyRow: pending is busy until it is a minute old, then stale', () => 
     'busy',
   );
 });
+
+test('validateOutput: guessed kinship or body state is rejected (12/1 live test)', () => {
+  const base = (greeting: string) => ({
+    greeting,
+    missions: [
+      { id: 'canoe', reason: '划一下獨木舟' },
+      { id: 'fish', reason: '接幾條魚' },
+      { id: 'laojie', reason: '去老街走走' },
+    ],
+  });
+  assert.equal(validateOutput(base('阿伯早安，來動一動吧！')), null);
+  assert.equal(validateOutput(base('阿公阿嬤早安！')), null);
+  assert.equal(validateOutput(base('今天精神很好，來玩吧！')), null);
+  assert.ok(validateOutput(base('早安，今天一起動一動吧！')));
+});

@@ -54,6 +54,15 @@ export const BANNED_WORDS = [
   '改善',
 ] as const;
 
+/**
+ * 12/1 正式庫實測：Gemini 會自己寫「阿伯早安」「阿公阿嬤早安」「今天精神很好」。
+ * 沒有性別、年齡、身體狀態的資料，不准猜稱謂、不准描述精神或身體（課程開場也已改成不分年齡）。
+ */
+export const GUESS_WORDS = [
+  '阿公', '阿嬤', '阿媽', '阿伯', '阿姨', '阿桑', '阿姆', '伯伯', '叔叔', '爺爺', '奶奶',
+  '外公', '外婆', '先生', '小姐', '大哥', '大姐', '精神', '氣色', '體力', '天氣',
+] as const;
+
 // What the model is asked to stay under, and what is still accepted. The gap is
 // there because a model cannot count characters exactly: a line a few over is
 // better kept than thrown away for the fallback.
@@ -258,6 +267,8 @@ export const SYSTEM_PROMPT = [
   '規則：',
   '- 用臺灣的繁體中文，對長輩說話，語氣溫暖、簡短，像鄰居聊天，不說教。',
   '- 只拿使用者自己的紀錄跟自己比，不跟別人比。',
+  '- 沒有性別、年齡的資料：不要用任何稱謂（阿公、阿嬤、阿伯、阿姨、爺爺、奶奶、先生、小姐等），要稱呼就用「您」，也可以不稱呼。',
+  '- 不要描述使用者的精神、氣色、身體或體力，也不要提天氣，資料裡沒有這些。',
   '- 不給任何醫療或健康判斷，也不評論數字的好壞或健檢結果。',
   `- 不要出現這幾個詞：${BANNED_WORDS.map((w) => `「${w}」`).join('')}。`,
   `- greeting 最多 ${GREETING_ASK_CHARS} 個字，每個 reason 最多 ${REASON_ASK_CHARS} 個字。`,
@@ -358,7 +369,7 @@ function charCount(s: string): number {
 }
 
 function hasBanned(s: string): boolean {
-  return BANNED_WORDS.some((w) => s.includes(w));
+  return BANNED_WORDS.some((w) => s.includes(w)) || GUESS_WORDS.some((w) => s.includes(w));
 }
 
 /** 模型的輸出合格才回傳（已去頭尾空白），否則 null。 */
