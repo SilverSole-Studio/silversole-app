@@ -15,7 +15,7 @@ import 'package:silversole/shared/pages/device_connect_bottom_modal.dart';
 import 'package:silversole/shared/providers/firmware_check_provider.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
 import 'package:silversole/shared/providers/telemetry_process_providers/device_online_provider.dart';
-import 'package:silversole/shared/providers/telemetry_process_providers/live_telemetry_notifier.dart';
+import 'package:silversole/shared/providers/telemetry_process_providers/live_telemetry_ui_provider.dart';
 import 'package:silversole/shared/providers/telemetry_process_providers/telemetry_facade_provider.dart';
 import 'package:silversole/shared/widgets/firmware_card_parts.dart';
 import 'package:silversole/shared/widgets/theme_two/mascot_card.dart';
@@ -41,7 +41,7 @@ class DevicesPageT2 extends ConsumerWidget {
     final rows = buildDeviceRows(
       devices: settings.pairedDevicesList,
       liveFor: (key) {
-        final telemetry = ref.watch(liveTelemetryProvider(key));
+        final telemetry = ref.watch(liveTelemetryUiProvider(key));
         return SoleLiveFacts(
           online: facade.checkDeviceOnline(telemetry.updatedAt),
           batteryPercent: telemetry.recentImu.lastOrNull?.batteryPercent,

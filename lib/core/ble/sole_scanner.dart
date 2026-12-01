@@ -182,8 +182,12 @@ class SoleScanner {
         // restarting it (Android allows only 5 startScan calls per 30 s).
         await Future<void>.delayed(window);
       } else {
+        // Balanced, not lowLatency: this is the background (re)connect search,
+        // which can run for as long as a sole is out of range. lowLatency
+        // keeps the radio at full duty and is for the pairing sheet, where
+        // someone is waiting. Already-connected soles are not affected.
         await FlutterBluePlus.startScan(
-          androidScanMode: AndroidScanMode.lowLatency,
+          androidScanMode: AndroidScanMode.balanced,
           timeout: window,
         );
         await FlutterBluePlus.isScanning

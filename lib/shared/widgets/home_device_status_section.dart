@@ -8,7 +8,7 @@ import 'package:silversole/shared/widgets/device_status_card.dart';
 import 'package:silversole/shared/widgets/status_card.dart';
 
 import '../providers/telemetry_process_providers/device_online_provider.dart';
-import '../providers/telemetry_process_providers/live_telemetry_notifier.dart';
+import '../providers/telemetry_process_providers/live_telemetry_ui_provider.dart';
 import '../providers/telemetry_process_providers/telemetry_facade_provider.dart';
 
 /// The home screen's card for one sole.
@@ -28,7 +28,7 @@ class HomeDeviceStatusSection extends ConsumerWidget {
     // and nothing rebuilds when a sole goes silent. Watching this provider is
     // what re-runs build when its timer fires.
     ref.watch(deviceOnlineProvider);
-    final telemetry = ref.watch(liveTelemetryProvider(device.identityKey));
+    final telemetry = ref.watch(liveTelemetryUiProvider(device.identityKey));
     final lastest = telemetry.recentImu.isNotEmpty
         ? telemetry.recentImu.last
         : null;

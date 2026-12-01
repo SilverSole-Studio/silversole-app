@@ -15,6 +15,7 @@ import 'package:silversole/shared/models/foot_side.dart';
 import 'package:silversole/shared/models/imu_notify_data_model.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
 import 'package:silversole/shared/providers/telemetry_process_providers/live_telemetry_notifier.dart';
+import 'package:silversole/shared/providers/telemetry_process_providers/live_telemetry_ui_provider.dart';
 import 'package:silversole/shared/pages/analytics_page.dart';
 import 'package:silversole/shared/pages/theme_two/analytics_page_t2.dart';
 import 'package:silversole/shared/widgets/foot_pressure_heatmap.dart';
@@ -223,7 +224,7 @@ void main() {
       return container;
     }
 
-    /// Opens the pressure tab, optionally after six readings from the right
+    /// Opens the pressure tab, optionally after a 1.5 s stream from the right
     /// sole. `[900, 600, 1500]` is a steady stand: forefoot 50%, medial 60%.
     Future<void> openPressureTab(
       WidgetTester tester,
@@ -236,12 +237,17 @@ void main() {
       await tester.tap(find.text('Pressure map'));
       await tester.pumpAndSettle();
       if (stream != null) {
-        for (var i = 0; i < 6; i++) {
+        for (var i = 0; i < 30; i++) {
           container
               .read(liveTelemetryProvider('R').notifier)
               .updateImuNotifyData(_imu(stream));
           await tester.pump(const Duration(milliseconds: 50));
         }
+        // The screen follows the stream at most every 100 ms and the share
+        // window wants five of those, so the stream runs for 1.5 s; then let
+        // the newest sample through.
+        await tester.pump(uiTelemetryInterval);
+        await tester.pump();
       }
     }
 

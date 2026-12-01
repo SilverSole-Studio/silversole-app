@@ -9,6 +9,7 @@ import 'package:silversole/core/ble/sole_sample_script.dart';
 import 'package:silversole/shared/providers/foot_telemetry_provider.dart';
 import 'package:silversole/shared/providers/plaza_bridge.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
+import 'package:silversole/shared/providers/webview_lifecycle.dart';
 
 /// Every raw sample from every sole, as the script a game page runs —
 /// guarded so it only runs on the games' own site ([gameOriginGuard]).
@@ -43,7 +44,8 @@ final gameSoleScriptsProvider = Provider<Stream<String>>((ref) {
 /// elsewhere gets nothing. Nothing is sent until the
 /// page has loaded ([soleForwardReady]), and nothing here calls setState:
 /// samples arrive at 50 Hz per sole and must never rebuild the page.
-mixin GameSoleForwarding<W extends ConsumerStatefulWidget> on ConsumerState<W> {
+mixin GameSoleForwarding<W extends ConsumerStatefulWidget>
+    on ConsumerState<W>, WebViewLifecyclePause<W> {
   StreamSubscription<String>? _soleScripts;
 
   /// Set once the page has loaded and has had a chance to install its
@@ -51,13 +53,15 @@ mixin GameSoleForwarding<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   bool soleForwardReady = false;
 
   /// The web view the samples go to; null until it has been created.
-  InAppWebViewController? get soleForwardTarget;
+  InAppWebViewController? get soleForwardTarget => lifecycleWebView;
 
   @override
   void initState() {
     super.initState();
     _soleScripts = ref.read(gameSoleScriptsProvider).listen((script) {
-      if (!soleForwardReady) return;
+      // Not while the app is in the background or the page is covered: a
+      // paused web view would only queue 100 scripts a second for nobody.
+      if (!soleForwardReady || webViewSuspended) return;
       soleForwardTarget?.evaluateJavascript(source: script);
     });
   }

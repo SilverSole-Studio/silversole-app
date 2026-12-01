@@ -15,6 +15,7 @@ import 'package:silversole/core/utils/game_camera_permission.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/providers/plaza_bridge.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
+import 'package:silversole/shared/providers/webview_lifecycle.dart';
 
 /// 銀足樂齡 mode: the H5 pages under `game/aa/` in a full-screen web view.
 /// Opened only from the hidden 「銀足樂齡」 row on the 「我的」 page, which shows
@@ -34,8 +35,13 @@ class ActiveAgingPage extends ConsumerStatefulWidget {
   ConsumerState<ActiveAgingPage> createState() => _ActiveAgingPageState();
 }
 
-class _ActiveAgingPageState extends ConsumerState<ActiveAgingPage> {
+class _ActiveAgingPageState extends ConsumerState<ActiveAgingPage>
+    with WebViewLifecyclePause {
+  InAppWebViewController? _controller;
   double _progress = 0;
+
+  @override
+  InAppWebViewController? get lifecycleWebView => _controller;
 
   /// On the class page ([AaBridge.isClassPage]): the phone may turn sideways
   /// and the app bar steps aside (the page has its own 「回課程主持」).
@@ -145,6 +151,7 @@ class _ActiveAgingPageState extends ConsumerState<ActiveAgingPage> {
             : NavigationActionPolicy.CANCEL;
       },
       onWebViewCreated: (controller) {
+        _controller = controller;
         controller.addJavaScriptHandler(
           handlerName: PlazaBridge.appInfo,
           callback: (_) async {
