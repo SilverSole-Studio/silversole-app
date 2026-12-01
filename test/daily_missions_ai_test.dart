@@ -110,7 +110,7 @@ void main() {
       'steps and cadence and walking minutes and mobility grade',
       'Weekly gait summary',
       'Dongyu Tech server first',
-      'Anthropic (Claude)',
+      'currently Google (Gemini)',
       'Your name and account and phone and email',
       'keeps only the text the AI wrote',
     ]) {

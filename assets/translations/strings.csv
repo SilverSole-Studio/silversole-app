@@ -872,7 +872,7 @@ ai_consent_item_weekly,Weekly gait summary: how this week's walking amount and s
 ai_consent_tag_missions,Daily missions,每日任務
 ai_consent_tag_weekly,Weekly sentence,每週一句話
 ai_consent_sec_where,Where it goes,送去哪
-ai_consent_where,These numbers go to the Dongyu Tech server first. The server passes them to an AI model provider: Anthropic (Claude). Your name and account and phone and email and the sole's device ID and raw sensor data are not sent. Dongyu Tech keeps only the text the AI wrote and not these numbers.,這些數字會先送到動域科技的伺服器，再由伺服器交給 AI 模型供應商 Anthropic（Claude）產生文字。不會送出你的姓名、帳號、電話、信箱、鞋墊的裝置代號，也不會送出原始的感測資料。動域科技只留下 AI 寫好的文字，不保存這些數字。
+ai_consent_where,These numbers go to the Dongyu Tech server first. The server passes them to an AI model provider to write the text: currently Google (Gemini). We use the free plan of Google for now. Under its terms Google may use what is sent to improve its services. Your name and account and phone and email and the sole's device ID and raw sensor data are not sent. Dongyu Tech keeps only the text the AI wrote and not these numbers.,這些數字會先送到動域科技的伺服器，再由伺服器交給 AI 模型供應商（目前是 Google 的 Gemini）產生文字。目前使用的是 Google 的免費方案，依它的條款，Google 可能會用送出的內容改進自己的服務。不會送出你的姓名、帳號、電話、信箱、鞋墊的裝置代號，也不會送出原始的感測資料。動域科技只留下 AI 寫好的文字，不保存這些數字。
 ai_consent_sec_why,What it is for,用來做什麼
 ai_consent_why,Only to write those two pieces of text. The text compares you with your own usual weeks. It is for health promotion and exercise and is not for medical use.,只用來寫上面兩處的文字。寫的是跟你自己平常比的說明，屬健康促進與運動參與，不作醫療用途。
 ai_consent_sec_free,If you do not agree,不同意的話

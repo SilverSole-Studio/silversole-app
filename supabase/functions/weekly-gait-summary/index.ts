@@ -62,6 +62,7 @@ import {
 import type { WeeklyOutput } from './logic.ts';
 
 const MODEL = 'claude-haiku-5-5';
+const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
 const TIMEOUT_MS = 8000;
 const DAILY_CAP = 5000;
 const TABLE = 'weekly_gait_summaries';
@@ -132,9 +133,11 @@ async function handle(req: Request): Promise<Response> {
   const user = userData?.user;
   if (userError || !user) return json({ error: 'unauthorized' }, 401);
 
-  // 2. No key, no call, no write.
+  // 2. No key, no call, no write. 2026-12-01 user「先用免費的」AI Studio：有 GEMINI_API_KEY
+  //    就用 Gemini（只送三個狀態詞，沒有數字、日期、帳號），否則用 ANTHROPIC_API_KEY 的 Claude。
+  const geminiKey = Deno.env.get('GEMINI_API_KEY');
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!apiKey) return fallback('not_configured');
+  if (!geminiKey && !apiKey) return fallback('not_configured');
 
   // 3. The body: the declared size first, so a huge one is never read.
   const declared = Number(req.headers.get('Content-Length'));
@@ -233,9 +236,49 @@ async function handle(req: Request): Promise<Response> {
   };
 
   try {
-    const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 0 });
-    const ask = async (p: { system: string; user: string }): Promise<unknown> => {
-      const response = await client.messages.parse({
+    const askGemini = async (p: { system: string; user: string }): Promise<unknown> => {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey! },
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: p.system }] },
+            contents: [{ role: 'user', parts: [{ text: p.user }] }],
+            generationConfig: {
+              temperature: 0.4,
+              maxOutputTokens: 1000,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  headline: { type: 'STRING' },
+                  lines: { type: 'ARRAY', items: { type: 'STRING' } },
+                },
+                required: ['headline', 'lines'],
+              },
+            },
+          }),
+        },
+      );
+      if (!res.ok) throw Object.assign(new Error('gemini'), { name: 'GeminiError', status: res.status });
+      const data = await res.json();
+      const parts = data?.candidates?.[0]?.content?.parts ?? [];
+      const text = parts
+        .filter((x: { thought?: boolean }) => !x.thought)
+        .map((x: { text?: string }) => x.text ?? '')
+        .join('')
+        .trim();
+      try {
+        return JSON.parse(text);
+      } catch {
+        return null;
+      }
+    };
+    const client = apiKey ? new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 0 }) : null;
+    const askClaude = async (p: { system: string; user: string }): Promise<unknown> => {
+      const response = await client!.messages.parse({
         model: MODEL,
         max_tokens: 1000,
         system: p.system,
@@ -245,6 +288,7 @@ async function handle(req: Request): Promise<Response> {
       if (response.stop_reason === 'refusal') return null;
       return response.parsed_output;
     };
+    const ask = geminiKey ? askGemini : askClaude;
 
     const first = checkOutput(await ask(buildPrompt(summary)), summary);
     let output = first.output;
@@ -263,7 +307,17 @@ async function handle(req: Request): Promise<Response> {
     await finish('done', output);
     return ok(output);
   } catch (e) {
-    logError('claude call failed', e);
+    logError('model call failed', e);
+    const status = (e as { status?: number } | null)?.status;
+    if (status === 429 || status === 503) {
+      // 免費額度限流／暫時忙：放掉這週的位子，下次打開再試，不要整週都回備援。
+      try {
+        await admin.from(TABLE).delete().eq('user_id', userId).eq('week', week).eq('status', 'pending');
+      } catch (e2) {
+        logError('release failed', e2);
+      }
+      return fallback('busy');
+    }
     await finish('failed', null);
     return fallback('failed');
   }

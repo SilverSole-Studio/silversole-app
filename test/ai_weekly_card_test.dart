@@ -270,7 +270,7 @@ void main() {
       'What it is for',
       'If you do not agree',
       'You can change your mind',
-      'Anthropic (Claude)',
+      'currently Google (Gemini)',
       'Dongyu Tech server first',
       'Weekly gait summary',
       'Everything else works as usual',
