@@ -1,7 +1,7 @@
 # SilverSole App Privacy Policy
 
-**Last updated: August 31, 2026**
-**Effective date: August 31, 2026**
+**Last updated: December 1, 2026**
+**Effective date: December 1, 2026**
 
 > This is the English translation of the SilverSole privacy policy. In the event of any discrepancy, the Traditional Chinese version (`PRIVACY.zh-TW.md`) shall prevail.
 
@@ -86,6 +86,7 @@ We collect and use your personal data for the following specific purposes:
 | Device connection and binding | Scanning, pairing, and connecting the smart insole; remembering your preferred device |
 | Core functionality | Real-time gait and pressure charts, battery and connection status, fall alerts, activity statistics and analytics |
 | Location and safe-zone features | Displaying device location and safe-zone boundaries on the map |
+| AI-written text (optional, with your separate consent) | Writing the daily mission wording and the weekly gait sentence from your game and gait summaries |
 | Service operation and improvement | Troubleshooting, bug fixing, delivering update notifications |
 | Legal compliance | Responding to lawful requests from competent authorities |
 
@@ -130,6 +131,7 @@ The following is kept on your device only and is never uploaded automatically:
 | Device status and heartbeat records | 12 months |
 | Measurement and activity records | 12 months |
 | Location records | 3 months |
+| AI-written text (daily missions, weekly sentence) | 12 months |
 
 Once the retention period expires, the purpose of collection ceases, or you exercise your right to erasure, we delete, destroy, or anonymize your personal data, unless retention is required by law.
 
@@ -145,8 +147,21 @@ The App integrates the following third-party services, each governed by its own 
 | Google Maps Platform | Google LLC | Map tiles and rendering | Map viewport coordinates, device and network information |
 | Cloudflare | Cloudflare, Inc. | Hosting of the in-app HTML5 mini-games | IP address, browser information |
 | GitHub | GitHub, Inc. (Microsoft) | Checking for and downloading App updates | IP address, User-Agent |
+| Gemini API (Google AI Studio) | Google LLC | Writing the daily mission wording and the weekly sentence (only after you agree to AI features) | Game play summary, foot check result, gait summary (no name, account, contact details, device ID or raw sensor data) |
 
 The App contains **no** third-party advertising SDKs, behavioral tracking SDKs, or social login SDKs.
+
+### AI features (optional)
+
+The App asks an AI to help write text in two places: the wording of each day's missions, and the one-line weekly summary at the top of the gait page. Both are **off by default** and are used only after you tap "Agree" on the "AI features" page in the App.
+
+- **What is sent**: which games you played yesterday and for how many seconds, how many times you played each game in the last 7 days, how many days ago your last foot check was and its result; when gait tracking is on, also yesterday's steps, cadence, walking minutes and mobility grade, and the weekly gait summary (how your walking amount, rhythm and left-right balance compare with your own usual).
+- **What is not sent**: your name, account, phone, email, the insole's device ID, and raw sensor data.
+- **How it is sent**: the data goes to our server first, which passes it to an AI model provider to write the text, currently Google (Gemini). For the weekly summary, only three state words (such as "walked more than usual") are sent to Google, with no numbers or dates.
+- **Free plan**: we currently use the free plan of Google AI Studio. Under Google's terms, content sent on the free plan may be used by Google to improve its products and services and may be reviewed by humans.
+- **Retention**: we keep only the text the AI wrote that passed our content checks (for 12 months), not the numbers that were sent.
+- **Purpose limit**: used only to write the text in those two places. The text compares you with your own usual and is for health promotion and exercise participation, not for medical use.
+- **If you do not agree or turn it off**: everything else works as usual; the App plans the day's missions by its own rules and the gait page shows a fixed sentence. You can turn it off any time under Settings › AI features, after which no data is sent.
 
 ### In-app web content and mini-games
 
@@ -163,7 +178,7 @@ We disclose your personal data only in the following circumstances:
 3. **Legal requirements** — lawful requests from courts, prosecutors, or competent authorities.
 4. **Corporate transactions** — in a merger, acquisition, or reorganization, with prior notice to you by appropriate means.
 
-**International transfers**: the servers of the above providers may be located outside Taiwan (for example, in the United States or Singapore). By using the App, you understand and agree that your data may be transferred to, processed, and stored abroad. We require our processors to apply protections no lower than those set out in this policy.
+**International transfers**: the servers of the above providers may be located outside Taiwan (for example, in Japan, the United States or Singapore). By using the App, you understand and agree that your data may be transferred to, processed, and stored abroad. We require our processors to apply protections no lower than those set out in this policy.
 
 ---
 
