@@ -1,7 +1,7 @@
 <!-- supabase/README.md -->
 # supabase：銀足的伺服器端（好友系統）
 
-> **`functions/daily-missions/` 與 `migrations/20261101130000_daily_mission_plans.sql`（含 tests）：12/2 起 App 不再呼叫，待移除。** 每日任務改由 App 在手機上用 AI 教練（`planByRules`）排，不再送資料給 LLM；正式庫那支由主視窗處理，這裡先不刪檔。下面表格裡「每日任務 AI 版」的說明與 `AI_MISSIONS` 開關現在只剩週報在用。
+> **`functions/daily-missions/` 與 `migrations/20261101130000_daily_mission_plans.sql`（含 tests）：12/2 起 App 不再呼叫；正式庫已換成空殼（回 retired）、`daily_mission_plans` 表已刪（migration 20261202140000），後台有空把函式刪掉即可。** 每日任務改由 App 在手機上用 AI 教練（`planByRules`）排，不再送資料給 LLM；正式庫那支由主視窗處理，這裡先不刪檔。下面表格裡「每日任務 AI 版」的說明與 `AI_MISSIONS` 開關現在只剩週報在用。
 
 **狀態：2026-10-27 已套用到正式庫（SilverSole，`buvdyjzxeojpuiqeyteh`）**：兩支 migration 都已套用，Edge Function `delete-account` 也已部署。這次跳過了下面「套用順序」的第 2–4 步（先在 Supabase 分支實測），原因是正式版 App 已經在呼叫這些表，不套的話好友功能本來就是壞的；實機實測改在 TestFlight 做。套用前跑過「套用前比對」：沒有撞名，本機測試 60/60 通過。正式庫沒有 `supabase_migrations` 紀錄表，這兩支是用 `supabase db query -f` 直接執行的。之後的 migration 一樣要先問 user。
 
