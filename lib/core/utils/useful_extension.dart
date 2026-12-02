@@ -33,6 +33,12 @@ extension ContextThemeX on BuildContext {
       Theme.of(this).extension<MascotColors>() ?? MascotColors.light;
 }
 
+extension CareThemeX on BuildContext {
+  /// Background of the 銀足照護站 pages under the mascot theme; null (the
+  /// theme's own) under the classic ones.
+  Color? get careBackground => isMascot ? AppPaletteT2.careCanvas : null;
+}
+
 extension ListExtension<T> on List<T> {
   /// Example:
   /// ```dart

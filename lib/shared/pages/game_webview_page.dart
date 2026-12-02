@@ -137,6 +137,13 @@ class _GameWebViewPageState extends ConsumerState<GameWebViewPage>
                 debugPrint('[Game] gameScore: $args');
               },
             );
+            registerSoleCalibHandler(
+              controller,
+              () async => PlazaBridge.isGameOrigin(
+                await controller.getUrl(),
+                Constants.gameUrl,
+              ),
+            );
             // Online play, same rule as the plaza tab: only the games' own site.
             controller.addJavaScriptHandler(
               handlerName: PlazaBridge.mpSession,
@@ -167,7 +174,7 @@ class _GameWebViewPageState extends ConsumerState<GameWebViewPage>
               answerGamePermission(request),
           onLoadStop: (controller, url) {
             // The page's sole handlers are installed → start forwarding.
-            soleForwardReady = true;
+            onSoleForwardLoaded();
           },
           onProgressChanged: (controller, progress) {
             if (!mounted) return;

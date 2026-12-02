@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:silversole/core/care/care_models.dart';
 import 'package:silversole/core/error/result.dart';
 import 'package:silversole/core/theme/theme.dart';
@@ -62,7 +63,13 @@ class _CareStationPageState extends ConsumerState<CareStationPage> {
     final orgId = orgs.isEmpty ? null : orgs[_orgIndex.clamp(0, orgs.length - 1)].id;
 
     return Scaffold(
+      backgroundColor: context.careBackground,
       appBar: AppBar(
+        backgroundColor: context.careBackground,
+        leading: IconButton(
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: const Icon(LucideIcons.arrowLeft),
+        ),
         title: Text('care_title'.tr(), style: context.textTheme.headlineSmall),
       ),
       body: SafeArea(

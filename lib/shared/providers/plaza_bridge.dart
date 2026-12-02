@@ -53,6 +53,10 @@ abstract final class PlazaBridge {
   static const String mpSession = 'mpSession';
   static const String dailyMissions = 'dailyMissions';
 
+  /// Page → app: a 健康站校正 the page just made, to be kept per sole (see
+  /// `sole_calibration.dart`). Resolves to `{ok: bool}`.
+  static const String soleCalibSave = 'soleCalibSave';
+
   /// The `{rev, data}` the page passes to [gameSaveStore], or null when it is
   /// not that shape (the call then answers `bad_data` without a round trip).
   static ({int rev, String data})? storeArgs(List<dynamic> args) {

@@ -40,7 +40,10 @@ enum LocalSavableKey {
   // Per-wearer percentile estimator and personalised activity head (lib/core/
   // personal/); on the phone only, never uploaded.
   personalNorm('personal_norm'),
-  personalHead('personal_head');
+  personalHead('personal_head'),
+  // 健康站校正存檔 per sole (identityKey → record); phone only. See
+  // lib/core/ble/sole_calibration.dart.
+  soleCalib('sole_calib');
 
   const LocalSavableKey(this.value);
 

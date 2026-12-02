@@ -23,7 +23,9 @@ class CareMemberPage extends ConsumerWidget {
     final week = ref.watch(careMemberWeekProvider((orgId, userId)));
     final data = week.value;
     return Scaffold(
+      backgroundColor: context.careBackground,
       appBar: AppBar(
+        backgroundColor: context.careBackground,
         title: Text(
           data?.nickname ?? 'care_title'.tr(),
           style: context.textTheme.headlineSmall,

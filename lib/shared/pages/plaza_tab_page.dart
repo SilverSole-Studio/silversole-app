@@ -225,6 +225,7 @@ class _PlazaTabPageState extends ConsumerState<PlazaTabPage>
   }
 
   void _registerBridge(InAppWebViewController controller) {
+    registerSoleCalibHandler(controller, () => _onGamePage(controller));
     controller.addJavaScriptHandler(
       handlerName: PlazaBridge.appInfo,
       callback: (_) async {
@@ -344,7 +345,7 @@ class _PlazaTabPageState extends ConsumerState<PlazaTabPage>
                     answerGamePermission(request),
                 onLoadStart: (controller, url) => _loaded = false,
                 onLoadStop: (controller, url) {
-                  soleForwardReady = true;
+                  onSoleForwardLoaded();
                   _loaded = true;
                   _publishAppInfo();
                   _runPendingFriends();
