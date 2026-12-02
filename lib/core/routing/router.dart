@@ -11,9 +11,6 @@ import 'package:silversole/shared/pages/devices_page.dart';
 import 'package:silversole/core/utils/foot_load_balance.dart';
 import 'package:silversole/shared/pages/foot_check_result_page.dart';
 import 'package:silversole/shared/pages/foot_check_session_page.dart';
-import 'package:silversole/core/fitness/fitness_types.dart';
-import 'package:silversole/shared/pages/fitness/fitness_hub_page.dart';
-import 'package:silversole/shared/pages/fitness/fitness_test_page.dart';
 import 'package:silversole/shared/pages/ask/ask_routes.dart';
 import 'package:silversole/shared/pages/care/care_routes.dart';
 import 'package:silversole/shared/pages/friends/friends_routes.dart';
@@ -65,17 +62,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => FootCheckResultPage(
           // Measured by the session; a direct visit has nothing to report on.
           report: (state.extra as FootCheckReport?) ?? FootCheckReport.empty,
-        ),
-      ),
-      GoRoute(path: '/fitness', builder: (_, _) => const FitnessHubPage()),
-      GoRoute(
-        path: '/fitness/:test',
-        redirect: (_, state) =>
-            FitnessTest.fromWire(state.pathParameters['test']) == null
-            ? '/fitness'
-            : null,
-        builder: (_, state) => FitnessTestPage(
-          test: FitnessTest.fromWire(state.pathParameters['test'])!,
         ),
       ),
       GoRoute(path: '/my-devices', builder: (_, _) => const DevicesRoute()),

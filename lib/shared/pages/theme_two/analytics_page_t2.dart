@@ -16,7 +16,7 @@ import 'package:silversole/shared/providers/gait_providers.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
 import 'package:silversole/shared/widgets/coach/coach_card_view.dart';
 import 'package:silversole/shared/widgets/ask/ask_entry_card.dart';
-import 'package:silversole/shared/widgets/fitness/fitness_entry_card.dart';
+import 'package:silversole/shared/widgets/park/park_log_card.dart';
 import 'package:silversole/shared/widgets/foot_pressure_heatmap.dart';
 import 'package:silversole/shared/widgets/gait/gait_panel_t2.dart';
 import 'package:silversole/shared/widgets/gait/gait_raw_record_button.dart';
@@ -106,7 +106,7 @@ class _AnalyticsPageT2State extends ConsumerState<AnalyticsPageT2> {
                   const GaitRawRecordButton(),
                   const SizedBox(height: 14),
                 ],
-                const FitnessEntryCardT2(),
+                const ParkLogCard(),
                 const SizedBox(height: 14),
                 const AskEntryCard(),
                 const SizedBox(height: 14),

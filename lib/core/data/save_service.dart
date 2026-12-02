@@ -20,6 +20,8 @@ enum LocalSavableKey {
   lastFootCheck('last_foot_check'),
   gaitHistory('gait_history'),
   gameActivity('game_activity'),
+  // 公園晨操紀錄：一天一筆（坐下站起、單腳站），留 90 天；只存在這支手機。
+  parkLog('park_log'),
   dailyMissionPlan('daily_mission_plan'),
   // The old 每日任務-only consent. Read once to carry a "no" over; never written
   // any more (see AiMissionsConsentNotifier).
