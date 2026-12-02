@@ -95,6 +95,16 @@ abstract class Constants {
   );
   static const bool activeAgingOnSupabase = activeAgingBackend == 'supabase';
 
+  /// Whether the 銀足照護站 (caregivers of a care organisation see the daily
+  /// walking totals of residents who agreed) talks to the server. Off until
+  /// `supabase/migrations/20261202150000_care_station.sql` is applied; off
+  /// means nobody is a caregiver and nothing is ever uploaded (debug builds
+  /// use in-memory demo data, see `careEnabledProvider`).
+  ///
+  ///     flutter run --dart-define=CARE_BACKEND=supabase
+  static const String careBackend = String.fromEnvironment('CARE_BACKEND');
+  static const bool careOnSupabase = careBackend == 'supabase';
+
   /// Whether the gait tab shows the wearer's own figures instead of the
   /// sample page. On in release builds since 2026-11-17 (the product owner's
   /// call, before the calibration in
@@ -105,11 +115,11 @@ abstract class Constants {
   ///     flutter run --release --dart-define=REAL_GAIT=on
   static const bool realGait = String.fromEnvironment('REAL_GAIT') == 'on';
 
-  /// Whether the daily missions sheet may ask Claude to write its wording.
-  /// Off everywhere, debug builds included: the server function behind it
-  /// (`supabase/functions/daily-missions`) is not deployed and has no key.
-  /// With it off the sheet has no consent prompt, no switch and no AI label,
-  /// and the app never calls the server for missions.
+  /// Whether the AI weekly sentence on the gait tab (and its consent page and
+  /// Settings switch) exists. Only the weekly sentence: the daily missions are
+  /// picked on the phone by the AI coach and never use the server or a language
+  /// model. The name is from when they did. Off by default, debug builds
+  /// included; with it off nothing about AI shows and the server is not called.
   ///
   ///     flutter run --dart-define=AI_MISSIONS=on
   static const bool aiMissions = String.fromEnvironment('AI_MISSIONS') == 'on';

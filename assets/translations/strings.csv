@@ -679,7 +679,6 @@ gait_hero_steps_week,Average steps on days worn · last 7 days,近 7 天有穿�
 gait_hero_steps_month,Average steps on days worn · last 4 weeks,近 4 週有穿的日子平均步數
 gait_hero_steps_quarter,Average steps on days worn · last 12 weeks,近 12 週有穿的日子平均步數
 gait_sect_daily_steps,Walking steps per day,每日走路步數
-gait_sect_weekly_metrics,Week by week,每週指標
 gait_unit_steps,steps,步
 gait_unit_min,min,分鐘
 gait_metric_walk_minutes,Walking time per day,每日走路時間
@@ -737,17 +736,6 @@ mission_play_quiz,Play a round of Foot Quiz,玩一局足底知識王
 mission_play_pool,Play a round of Pool,玩一局撞球
 mission_play_laojie,Play one stage of Step into Old Street,踩進老街玩一關
 mission_game_subtitle,Finish one round and it counts,玩完一局就算完成
-ai_missions_badge,AI picks,AI 推薦
-ai_missions_toggle,Let AI plan my missions,AI 幫我排任務
-ai_missions_consent_title,Let AI plan your missions?,讓 AI 幫你排任務？
-ai_missions_consent_intro,AI picks today's missions and writes a few lines about them. To do that the app sends these numbers:,AI 會幫你挑今天的任務，再寫幾句話。為了這樣，會送出這些數字：
-ai_missions_consent_item_games,What games you played yesterday and for how many seconds,昨天玩了哪些遊戲、各玩了幾秒
-ai_missions_consent_item_plays,How many times you played each game in the last 7 days,最近 7 天各款遊戲玩了幾次
-ai_missions_consent_item_check,How many days ago your last foot check was and its result,最近一次足壓健檢是幾天前、結果如何
-ai_missions_consent_item_gait,Only when gait tracking is on: yesterday's steps and cadence and walking minutes and mobility grade,只有步態紀錄開著時：昨天的步數、步頻、走路分鐘數和行動力等級
-ai_missions_consent_outro,These numbers go to the Dongyu Tech server and then to Claude from Anthropic to write the text. Your name and account are not handed to Claude. Dongyu Tech keeps only the text the AI wrote for that day and not these raw numbers. You can turn this off any time at the bottom of the missions sheet.,這些數字會送到動域科技的伺服器，再交給 Anthropic 的 Claude 產生文字。你的姓名和帳號不會交給 Claude。動域科技只會留下 AI 寫好的當天文字，不會保存這些原始數字。隨時可以在任務面板最下面關掉。
-ai_missions_consent_yes,Agree,同意
-ai_missions_consent_no,Not now,先不要
 subscription,Subscription,訂閱
 subscription_plan_name,SilverSole Member,銀足會員
 subscription_price,NT${} / month,每月 {} 元
@@ -869,3 +857,228 @@ foot_check_offline_title,Sole not connected,鞋墊沒連上
 foot_check_offline_body,Make sure the sole is charged and nearby.,請確認鞋墊有電，放在身邊
 foot_check_reconnect,Reconnect,重新連線
 ble_turn_on,Turn on Bluetooth,打開藍牙
+ai_consent_page_title,AI features,AI 功能
+ai_consent_heading,Let AI write one line about your week?,讓 AI 每週幫你寫一句話？
+ai_consent_lead,Silver Sole asks AI to write in one place: the one-line weekly summary at the top of the gait tab. Nothing is sent until you agree. Your daily missions are picked on your phone and send nothing.,銀足只有一個地方會請 AI 幫忙寫字：步態頁最上面的每週一句話。你同意之後才會送出資料。每天的任務是 App 在你的手機上自己排的，不會送出任何資料。
+ai_consent_sec_what,What is sent,會送出什麼
+ai_consent_item_weekly,Weekly gait summary: how this week's walking amount and step rhythm and left-right balance compare with your usual and the weekly figures behind them (daily steps and cadence and walking minutes and step timing variation and balance and double support) and how many days you wore the insoles,每週步態摘要：這週的走路量、步伐節奏、左右平衡跟你平常比的結果，以及背後的每週數字（每日步數、步頻、每日走路時間、每步時間差異、左右平衡、雙腳著地）和穿了幾天
+ai_consent_tag_weekly,Weekly sentence,每週一句話
+ai_consent_sec_where,Where it goes,送去哪
+ai_consent_where,"These numbers go to the Dongyu Tech server first. The server asks an AI model provider to write the sentence: currently Google (Gemini). What actually goes to Google is only three plain status words (for example ""walking more than usual"") with no numbers or dates. We use the free plan of Google for now. Under its terms Google may use what is sent to improve its services. Your name and account and phone and email and the sole's device ID and raw sensor data are not sent. Dongyu Tech keeps only the text the AI wrote and not these numbers.",這些數字會先送到動域科技的伺服器，再由伺服器請 AI 模型供應商（目前是 Google 的 Gemini）寫一句話。實際送給 Google 的只有三個狀態詞（例如「走路量比平常多」），沒有數字與日期。目前使用的是 Google 的免費方案，依它的條款，Google 可能會用送出的內容改進自己的服務。不會送出你的姓名、帳號、電話、信箱、鞋墊的裝置代號，也不會送出原始的感測資料。動域科技只留下 AI 寫好的文字，不保存這些數字。
+ai_consent_sec_why,What it is for,用來做什麼
+ai_consent_why,Only to write that one sentence. It compares you with your own usual weeks. It is for health promotion and exercise and is not for medical use.,只用來寫步態頁上面那一句話。寫的是跟你自己平常比的說明，屬健康促進與運動參與，不作醫療用途。
+ai_consent_sec_free,If you do not agree,不同意的話
+ai_consent_free,Everything else works as usual. The gait tab shows a fixed-pattern sentence instead of the AI one.,其他功能照常使用。步態頁最上面改用固定句型的一句話。
+ai_consent_sec_change,You can change your mind,隨時可以改
+ai_consent_change,Turn it off any time in Settings under AI features. Once it is off nothing more is sent.,之後可以在「設定」的「AI 功能」隨時關掉，關掉後就不會再送出資料。
+ai_consent_yes,Agree,同意
+ai_consent_no,Do not agree,不同意
+ai_consent_close,Close,關閉
+ai_features_title,AI features,AI 功能
+ai_features_on,On: weekly sentence,已開啟：每週一句話
+ai_features_off,Off,已關閉
+weekly_ai_note,AI looks at your record once a week,AI 每週看一次你的紀錄
+weekly_ai_lines_open,Show three plain lines,看三行白話
+weekly_ai_lines_close,Hide,收起
+weekly_ai_invite,Let AI say it in one line each week (you can turn it off any time),讓 AI 每週用一句話說明（可隨時關掉）
+weekly_ai_same,This week is about the same as usual,這週跟平常差不多
+weekly_ai_same_past,That week was about the same as usual,那週跟平常差不多
+weekly_trend_pending,Still collecting,資料累積中
+weekly_trend_footer,Grey = your own usual range from earlier weeks; only a line that leaves the grey counts as a change,灰色＝自己前幾週的平常範圍，線跑出灰色才算有變化
+weekly_trend_open_point,Hollow dot = this week is still running,空心點＝本週還沒過完
+weekly_state_more,More than usual,比平常多
+weekly_state_same,Same as usual,跟平常一樣
+weekly_state_less,A little less than usual,比平常少一點
+weekly_state_faster,Quicker than usual,比平常快
+weekly_state_slower,Slower than usual,比平常慢
+weekly_state_steadier,Steadier,比較穩
+weekly_state_less_steady,Less steady,比較不穩
+weekly_state_more_even,More even,比較平均
+weekly_state_gap_bigger,Bigger gap,差距大一點
+weekly_state_shorter,Shorter than usual,比平常短
+weekly_state_longer,Longer than usual,比平常長
+focus_area_walk_more,Walk a little more,多走一點
+focus_area_rhythm,Practise a steady rhythm,練穩定的節奏
+focus_area_left_right,Practise left-right balance,練左右平均
+focus_area_steadiness,Practise standing steady,練站穩
+focus_area_rearfoot_heavy,Practise pushing off the forefoot,練前腳掌出力
+explain_steps_down,Main basis: {value} steps a day on average (usually {baseline}); about {pct}% fewer,主要依據：每天平均 {value} 步，平常 {baseline} 步，少了約 {tenths} 成
+explain_steps_up,Main basis: {value} steps a day on average (usually {baseline}); about {pct}% more,主要依據：每天平均 {value} 步，平常 {baseline} 步，多了約 {tenths} 成
+explain_steps_down_few,Main basis: {value} steps a day on average (usually {baseline}); {diff} fewer,主要依據：每天平均 {value} 步，平常 {baseline} 步，少了 {diff} 步
+explain_steps_up_few,Main basis: {value} steps a day on average (usually {baseline}); {diff} more,主要依據：每天平均 {value} 步，平常 {baseline} 步，多了 {diff} 步
+explain_cadence_down,Main basis: {value} steps a minute (usually {baseline}); {diff} fewer,主要依據：步頻每分鐘 {value} 步，平常 {baseline} 步，少了 {diff} 步
+explain_cadence_up,Main basis: {value} steps a minute (usually {baseline}); {diff} more,主要依據：步頻每分鐘 {value} 步，平常 {baseline} 步，多了 {diff} 步
+explain_symmetry_down,Main basis: left-right balance {value}% (usually {baseline}%); {diff} points lower,主要依據：左右平衡 {value}%，平常 {baseline}%，少了 {diff} 個百分點
+explain_symmetry_up,Main basis: left-right balance {value}% (usually {baseline}%); {diff} points higher,主要依據：左右平衡 {value}%，平常 {baseline}%，多了 {diff} 個百分點
+explain_stride_cv_up,Main basis: step timing variation {value}% (usually {baseline}%); {diff} points higher,主要依據：每步時間差異 {value}%，平常 {baseline}%，多了 {diff} 個百分點
+explain_stride_cv_down,Main basis: step timing variation {value}% (usually {baseline}%); {diff} points lower,主要依據：每步時間差異 {value}%，平常 {baseline}%，少了 {diff} 個百分點
+explain_double_support_up,Main basis: time on both feet {value}% (usually {baseline}%); {diff} points higher,主要依據：雙腳同時著地 {value}%，平常 {baseline}%，多了 {diff} 個百分點
+explain_double_support_down,Main basis: time on both feet {value}% (usually {baseline}%); {diff} points lower,主要依據：雙腳同時著地 {value}%，平常 {baseline}%，少了 {diff} 個百分點
+explain_weeks, for {weeks} weeks in a row now,，已經 {weeks} 週
+explain_foot_rear,Main basis: heel load {rear}% in the {date} foot check,主要依據：{date} 健檢腳跟受力 {rear}%
+focus_coach_title,This week's practice,這週建議練
+focus_coach_go,Play {},去玩 {}
+focus_coach_none,Everything is within your usual range this week. Keep moving at your usual pace.,這週各項都在平常範圍，照平常的節奏動就好
+focus_coach_improved,{} improved after {} weeks of practice; back in your usual range,{} 已改善：練了 {} 週，回到平常範圍
+focus_game_walkgroup,Group Walk,揪團健走
+focus_game_bike,Chu Bike,粗哥腳踏車
+focus_game_canoe,Chu Canoe,粗哥獨木舟
+focus_game_fish,Chu Fish Catch,粗哥接魚
+focus_game_ski,Chu Ski,粗哥滑雪
+focus_game_hop,Chu Hop,粗哥跑跑
+focus_game_rhythm,Rhythm Steps,節奏踩踩
+fit_title,Fitness mini tests,體適能小測驗
+fit_entry_sub,Counted by your soles and compared with a same-age range,鞋墊自動幫你數，對照同齡參考範圍
+fit_hub_intro,Three short tests. Your soles do the counting.,三個小測驗，鞋墊自動幫你數。
+fit_test_chair,30-second chair stand,30 秒椅子坐立
+fit_test_chair_desc,How many times you stand up fully from the chair in 30 seconds,30 秒內，從椅子坐到完全站起來幾次
+fit_test_oneleg,Single-leg stand (eyes open),開眼單足立
+fit_test_oneleg_desc,How many seconds you can stand on one foot (needs both soles),單腳站著能撐幾秒（要兩隻鞋墊）
+fit_test_march,2-minute march in place,2 分鐘原地踏步
+fit_test_march_desc,How many times your right foot lands in 2 minutes,2 分鐘內，右腳踩地幾次
+fit_value_times,{} times,{} 次
+fit_value_seconds,{} s,{} 秒
+fit_not_tested,Not tested yet,還沒測過
+fit_last_in_list,Last: {},上次：{}
+fit_safety,Keep a sturdy chair or a wall within reach to hold on to. Stop if you feel dizzy or unwell.,旁邊放一張穩固的椅子或靠近牆，可以隨時扶。覺得頭暈、不舒服就停。
+fit_start,Got it and start,知道了，開始
+fit_go,Go!,開始！
+fit_chair_sit,Sit still,請坐好，不要動
+fit_chair_stand,Stand still,請站好，不要動
+fit_chair_sit_back,Sit back down. Press start when you are ready.,請坐回椅子，準備好就按開始
+fit_chair_running,Stand up fully from the chair as many times as you can,盡量多次從椅子坐到站起來
+fit_oneleg_stand_both,Stand still on both feet,兩隻腳站好，不要動
+fit_oneleg_lift_right,Stand on your left foot and lift the right,站左腳，抬起右腳
+fit_oneleg_lift_left,Stand on your right foot and lift the left,站右腳，抬起左腳
+fit_oneleg_counting,Hold on. Timing stops when your foot comes down.,撐住，腳放下就停止計時
+fit_oneleg_between,First foot done. Switch to the other foot.,這隻腳量好了，換另一隻腳
+fit_oneleg_switch,Switch foot,換另一隻腳
+fit_oneleg_skip,Skip this foot,這隻腳先不做
+fit_oneleg_both_needed,This test needs both soles connected.,開眼單足立要兩隻鞋墊都連上才能做。
+fit_oneleg_best_note,Each foot once; the better one counts: {}.,左右腳各量一次，取較好的：{}。
+fit_oneleg_cap_note,Timing stops at {} seconds.,最多計到 {} 秒。
+fit_march_running,March in place. Your soles count right-foot steps.,原地踏步，鞋墊數右腳踩地
+fit_march_note,Soles count foot landings only. They cannot measure knee height.,鞋墊只數踩地次數，量不到抬膝高度。
+fit_march_norm_note,The reference counts a step only when the knee reaches a set height. Soles count foot landings only; the number may be higher than the true count.,常模是抬膝到規定高度才算一次；鞋墊只數踩地次數，數字可能比實際偏多。
+fit_single_sole_note,Only one sole is connected; this counts that foot.,只連了一隻鞋墊，這次數的是那隻腳的踩地次數。
+fit_seconds_left,{} s left,剩 {} 秒
+fit_result_title,Your result,這次的結果
+fit_result_last,Last time: {},上次：{}
+fit_result_first,This is your first record.,這是第一次紀錄。
+fit_signal_lost,The signal dropped during the test; the number may be low.,測的時候訊號中斷過，數字可能偏低。
+fit_again,Test again,再測一次
+fit_back,Back to the tests,回到小測驗
+fit_stop,Stop,中止
+fit_abort_title,Stop this test?,中止這次測驗？
+fit_abort_text,The numbers so far will not be saved.,目前的數字不會存下來。
+fit_abort_confirm,Stop,中止
+fit_fail_no_data,No sole data came in. Make sure the soles are connected and try again.,沒收到鞋墊資料。確認鞋墊有連上，再測一次。
+fit_fail_too_little,Sitting and standing loads were too close to tell apart. Make sure the soles are worn flat and try again.,坐著和站著的負重分不出來。確認鞋墊穿平整，再測一次。
+fit_fail_no_lift,No foot lift was detected. Make sure both soles are connected and try again.,沒偵測到抬腳。確認兩隻鞋墊都連上，再測一次。
+fit_retry,Try again,再試一次
+fit_norm_label,Same-age reference range: {},同齡參考範圍：{}
+fit_band_low,Lower,偏低
+fit_band_typical,Typical,一般
+fit_band_high,Higher,偏高
+fit_norm_need_profile,Add your birth year and sex to compare with a same-age reference range,填出生年和性別，就能對照同齡參考範圍
+fit_norm_none,The same-age reference range for this test is being prepared. For now compare with your own records.,這項的同齡參考範圍整理中，先看自己的紀錄
+fit_norm_skipped,You chose not to say; this is not compared with a same-age range.,你選了不想說，這項不對照同齡參考範圍
+fit_norm_self_only,This test is compared with your own records only for now.,這項目前只跟自己比
+fit_norm_basis,Basis: {}; same-age {} aged {}–{}; median {},依據：{}，同齡{} {}–{} 歲中位數 {}
+fit_norm_src_chiayi,Chiayi community-dwelling older adults norms ({}),嘉義社區長者常模（{}）
+fit_norm_src_generic,Norms ({}),常模（{}）
+fit_norm_src_plain,Reference norms,常模
+fit_norm_sex_male,males,男性
+fit_norm_sex_female,females,女性
+fit_profile_title,Same-age reference range,同齡參考範圍
+fit_profile_optional,Optional,選填
+fit_profile_birth_year,Birth year,出生年
+fit_profile_not_set,Not set,不填
+fit_profile_sex,Sex,性別
+fit_sex_male,Male,男
+fit_sex_female,Female,女
+fit_sex_undisclosed,Prefer not to say,不想說
+fit_profile_hint,Only used to compare with a same-age reference range. Stored on this phone.,只用來對照同齡參考範圍，存在這支手機。
+fit_demo_banner,Demo motion (developer mode and no sole connected),範例動作（開發者模式，沒有接鞋墊）
+reminder_title,Daily reminder,每日提醒
+reminder_on,Every day at {},每天 {} 提醒你今天練什麼
+reminder_off,Off,已關閉
+reminder_blocked,Notifications are off in your phone settings. Tap to open them,手機的通知被關掉了，點這裡去打開
+reminder_time,Reminder time,提醒時間
+reminder_ask_title,Remind you every morning?,每天早上提醒你嗎？
+reminder_ask_body,At 9:00 each morning a phone notification tells you what is worth practising today. It is set up on this phone only and goes through no server. You can turn it off or change the time in Settings.,每天早上 9 點用手機通知告訴你今天建議練什麼。通知只在這支手機上排程，不經過任何伺服器。之後可以在「設定」關掉或改時間。
+reminder_ask_yes,OK,好
+reminder_ask_no,No thanks,不用了
+push_title_focus,Today try: {},今天建議練：{}
+push_title_plain,Today's three missions are ready,今天的三個任務排好了
+push_body_plain,Open Silver Sole to see what to play today,打開銀足看看今天要玩什麼
+notif_channel_name,Daily reminder,每日提醒
+notif_channel_description,A daily note on what to practise today,每天一則今天建議練什麼的提醒
+explain_effective,This game has worked for your {} before,這款對你練{}比較有效
+effect_area_walk_more,walking,走路量
+effect_area_rhythm,step rhythm,步伐節奏
+effect_area_left_right,left-right balance,左右平衡
+effect_area_steadiness,standing steady,站穩
+effect_area_rearfoot_heavy,forefoot push-off,前腳掌出力
+focus_card_walk_more,This week you walked a little less than usual. Take a group walk,這週走得比平常少一點，一起去健走
+focus_card_rhythm,Your step rhythm was a bit uneven this week. Play this to practise it,這週步伐節奏比較不穩，玩這個練節奏
+focus_card_left_right,Your left and right feet were a bit uneven this week. Play this to practise balance,這週左右腳的力道有點不平均，玩這個練左右平衡
+focus_card_steadiness,You were a bit less steady on your feet this week. Play this to practise standing steady,這週站得比較不穩，玩這個練站穩
+focus_card_rearfoot_heavy,Your last foot check put a bit more weight on the heel. Play this to practise pushing off the front,最近一次健檢腳跟吃力多一點，玩這個練前腳掌出力
+push_body_walk_more,You walked a little less than usual this week. Try a round,這週走得比平常少一點，玩一局練練看
+push_body_rhythm,Your step rhythm was a bit uneven this week. Try a round,這週步伐節奏比較不穩，玩一局練練看
+push_body_left_right,Your left and right feet were a bit uneven this week. Try a round,這週左右腳的力道有點不平均，玩一局練練看
+push_body_steadiness,You were a bit less steady this week. Try a round,這週站得比較不穩，玩一局練練看
+push_body_rearfoot_heavy,Your last foot check put a bit more weight on the heel. Try a round,最近一次健檢腳跟吃力多一點，玩一局練練看
+mission_why_tooltip,Why this one,為什麼排這個
+care_title,Care Station,銀足照護站
+care_org_line,{} · {} residents,{}・{} 位長輩
+care_tab_live,Live,即時
+care_tab_week,This week,本週交班
+care_fall_title,Possible fall,可能跌倒
+care_fall_body,{} may have fallen. Please go and check.,{}偵測到可能跌倒，請前往確認。
+care_fall_done,I went to check,已前往處理
+care_walking_now,{} walking now,現在 {} 位在走動
+care_refresh_every,Updates every minute,每 1 分鐘更新
+care_status_fall,Possible fall - to check,可能跌倒，待確認
+care_status_walking,Walking,行走中
+care_status_idle,Not walking,沒在走
+care_last_sync,Last sync {},最後同步 {}
+care_ago_now,just now,剛剛
+care_ago_min,{} min ago,{} 分鐘前
+care_ago_hour,{} h ago,{} 小時前
+care_ago_day,{} d ago,{} 天前
+care_ago_never,not yet,還沒同步
+care_today_minutes,Walking today (min),今天走動（分）
+care_week_hint,Who to look at first today · by change,今天先關注誰・依變化排序
+care_tag_many,Several worse,多項變差
+care_tag_some,Some change,有變化
+care_tag_steady,Steady,穩定
+care_item_steps,Daily steps,每天步數
+care_item_minutes,Walking time,走動時間
+care_item_rhythm,Rhythm,節奏
+care_item_balance,Left-right balance,左右平衡
+care_chip_percent,{} ↓{}%,{} ↓{}%
+care_chip_worse,{} worse,{} 變差
+care_weeks,{} weeks so far,已 {} 週
+care_empty,No one is sharing yet,還沒有長輩分享走路紀錄
+care_empty_hint,Residents turn sharing on when they join the centre.,長輩加入機構時勾選分享，這裡才看得到。
+care_error,Cannot load right now. Please try again later.,現在讀不到資料，請稍後再試。
+care_ai_title,This week in one line,這週一句話
+care_detail_14,Walking minutes in the last 14 days,近 14 天走動分鐘
+care_detail_states,This week compared with usual,這週跟平常比
+care_state_better,Better than usual,比平常好
+care_state_same,About the same,差不多
+care_state_worse,Worse than usual,比平常差
+care_state_one_foot,One sole only,只有單腳
+care_state_pending,Still gathering data,還在累積資料
+care_share_title,Share my walking record with this centre's caregivers,分享我的走路紀錄給這個機構的照服員
+care_share_hint,You can stop any time on the centre page.,可以隨時在機構頁取消。
+care_share_switch,Share with caregivers,分享給照服員
+care_share_on,Sharing is on,目前有分享
+care_share_off,Not sharing,目前不分享
+care_share_failed,Could not save this choice. Please try again on the centre page.,這個選擇沒有存成功，請到機構頁再試一次。
+care_privacy_what,What is shared: daily steps and walking minutes and three status words and the time of a possible fall. No raw sensor data.,分享什麼：每天的步數、走動分鐘、三個狀態詞，和可能跌倒的時間。不含原始感測資料。
+care_privacy_who,Who sees it: only the caregivers of this centre.,誰看得到：只有這個機構的照服員。
+care_privacy_stop,How to stop: turn this switch off or leave the centre. They stop seeing it at once.,怎麼取消：關掉這個開關，或退出機構。照服員馬上就看不到。
+care_privacy_keep,Kept for 12 months on our server and then deleted.,保存：存在本公司伺服器 12 個月，之後刪除。

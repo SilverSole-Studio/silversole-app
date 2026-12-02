@@ -1,4 +1,10 @@
-import 'package:collection/collection.dart';
+import 'dart:math' as math;
+
+import 'package:silversole/core/coach/finding_explanation.dart';
+import 'package:silversole/core/coach/focus_area.dart';
+import 'package:silversole/core/coach/game_effect.dart';
+import 'package:silversole/core/coach/training_map.dart';
+import 'package:silversole/core/coach/weakness_detector.dart';
 import 'package:silversole/core/gait/daily_gait.dart';
 import 'package:silversole/core/gait/mobility_grade.dart';
 import 'package:silversole/core/missions/game_activity_store.dart';
@@ -13,6 +19,9 @@ const missionsPerDay = 3;
 /// the same window decides which games count as played lately.
 const _recentDays = 3;
 
+/// How many practice findings (G2) may put a game in the plan.
+const _maxFocusMissions = 2;
+
 /// Earlier days with data needed before yesterday's steps are compared.
 const _minBaselineDays = 3;
 
@@ -22,14 +31,20 @@ const _minBaselineDays = 3;
 /// In order:
 /// 1. no foot check in the last three days → `foot_check`;
 /// 2. only with [gaitHistory] (null while step tracking is off): yesterday's
-///    steps well under the week before → `walkgroup`; the latest graded week's
-///    cadence graded D or E → `rhythm`;
+///    steps well under the week before → `walkgroup`; then the first two
+///    findings of [detectWeaknesses] (what the weekly grades and the last
+///    foot check say could use practice), each giving the first game of its
+///    [trainingMap] entry that is not in the plan yet;
 /// 3. the rest from the games (nine plus 踩進老街): those not played in the last
 ///    three days first, the rotation start moving a place every day of the
 ///    year; when too few are left, the ones played longest ago.
 ///
-/// The plan has no greeting and no reasons. The gait rules only add missions
-/// and say nothing about health.
+/// The game for a finding is the first of its [trainingMap] entry until
+/// [effects] has results for that area; then [chooseGame] favours what worked
+/// for this wearer. A game a finding put in the plan carries its [FocusArea] and the fixed
+/// "main basis" sentence ([explainFinding]: the wearer's own numbers, no
+/// language model). The gait rules only add missions and say nothing about
+/// health.
 ///
 /// [mobility] stands in for the grades worked out from [gaitHistory], for
 /// callers (and tests) that already have them.
@@ -39,8 +54,11 @@ MissionPlan planByRules({
   required FootCheckRecord? lastFootCheck,
   Map<String, DailyGait>? gaitHistory,
   List<WeekMobility>? mobility,
+  GameEffectBook effects = GameEffectBook.empty,
 }) {
   final picks = <String>[];
+  // The weak spot and its basis for the games a finding put in the plan.
+  final focusOf = <String, (FocusArea, FindingExplanation?)>{};
   void pick(String id) {
     if (picks.length < missionsPerDay && !picks.contains(id)) picks.add(id);
   }
@@ -53,7 +71,29 @@ MissionPlan planByRules({
   if (gaitHistory != null) {
     if (_stepsLow(gaitHistory, today)) pick('walkgroup');
     final weeks = mobility ?? gradeMobility(gaitHistory, today: today);
-    if (_cadenceLow(weeks)) pick('rhythm');
+    final findings = detectWeaknesses(
+      weeks: weeks,
+      footCheck: lastFootCheck,
+      today: today,
+    );
+    for (final finding in findings.take(_maxFocusMissions)) {
+      final game = chooseGame(
+        area: finding.area,
+        candidates: [
+          for (final id in gamesFor(finding.area))
+            if (!picks.contains(id)) id,
+        ],
+        book: effects,
+        // Seeded from the date and the area: the same inputs, the same plan.
+        rng: math.Random(dayOfYear(today) * 31 + finding.area.index),
+      );
+      if (game == null || picks.length >= missionsPerDay) continue;
+      pick(game);
+      focusOf[game] = (
+        finding.area,
+        explainFinding(finding, footCheck: lastFootCheck),
+      );
+    }
   }
 
   final games = MissionCatalog.gameIds;
@@ -80,7 +120,17 @@ MissionPlan planByRules({
   return MissionPlan(
     day: gaitDateKey(today),
     source: MissionPlanSource.rule,
-    items: [for (final id in picks) MissionPlanItem(id)],
+    items: [
+      for (final id in picks)
+        MissionPlanItem(
+          id,
+          focus: focusOf[id]?.$1,
+          why: focusOf[id]?.$2,
+          proven:
+              focusOf[id] != null &&
+              effects.of(focusOf[id]!.$1, id).isEffective,
+        ),
+    ],
   );
 }
 
@@ -105,11 +155,4 @@ bool _stepsLow(Map<String, DailyGait> history, DateTime today) {
   if (days < _minBaselineDays) return false;
   // steps < 0.7 × (total / days)
   return yesterday.steps * days * 10 < total * 7;
-}
-
-/// G2: the latest week that has a grade has its cadence graded D or E.
-bool _cadenceLow(List<WeekMobility> weeks) {
-  final latest = weeks.lastWhereOrNull((w) => w.grade != null);
-  final grade = latest?.metrics[MobilityMetric.cadence]?.grade;
-  return grade == MobilityGrade.d || grade == MobilityGrade.e;
 }

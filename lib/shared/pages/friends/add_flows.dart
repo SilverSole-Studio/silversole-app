@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:silversole/core/friends/friend_models.dart';
 import 'package:silversole/core/friends/friend_rules.dart';
 import 'package:silversole/core/theme/theme.dart';
+import 'package:silversole/shared/providers/care_providers.dart';
 import 'package:silversole/shared/providers/friends_provider.dart';
+import 'package:silversole/shared/widgets/care/care_share_widgets.dart';
 import 'package:silversole/shared/widgets/friends/friend_widgets.dart';
 import 'package:silversole/shared/widgets/friends/friend_safety.dart';
 
@@ -102,45 +104,63 @@ Future<void> showJoinOrgSheet(
   required OrgSummary org,
   required String joinCode,
 }) async {
+  // 銀足照護站: the wearer decides here whether this org's caregivers may see
+  // the daily walking totals. Off unless ticked.
+  var share = false;
+  final careOn = ref.read(careEnabledProvider);
+  final container = ProviderScope.containerOf(context, listen: false);
   final joined = await showModalBottomSheet<OrgSummary>(
     context: context,
+    isScrollControlled: true,
     showDragHandle: true,
     builder: (sheetContext) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.base,
-          0,
-          AppSpacing.base,
-          AppSpacing.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.base,
-          children: [
-            const Icon(Icons.groups, size: 72),
-            FriendText(
-              'friends_join_org_question'.tr(args: [org.name]),
-              center: true,
-            ),
-            FriendButton(
-              label: 'friends_join_org'.tr(),
-              onPressed: () async {
-                final result = await runFriendAction(
-                  ref,
-                  () => ref.read(friendsRepositoryProvider).joinOrg(joinCode),
-                  scope: FriendErrorScope.org,
-                );
-                if (result != null && sheetContext.mounted) {
-                  Navigator.of(sheetContext).pop(result);
-                }
-              },
-            ),
-            FriendButton(
-              label: 'friends_not_now'.tr(),
-              secondary: true,
-              onPressed: () => Navigator.of(sheetContext).pop(),
-            ),
-          ],
+      child: StatefulBuilder(
+        builder: (_, setSheet) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.base,
+            0,
+            AppSpacing.base,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.base,
+            children: [
+              const Icon(Icons.groups, size: 72),
+              FriendText(
+                'friends_join_org_question'.tr(args: [org.name]),
+                center: true,
+              ),
+              if (careOn)
+                CareShareCheckbox(
+                  value: share,
+                  onChanged: (v) => setSheet(() => share = v),
+                ),
+              FriendButton(
+                label: 'friends_join_org'.tr(),
+                onPressed: () async {
+                  final result = await runFriendAction(
+                    ref,
+                    () => ref.read(friendsRepositoryProvider).joinOrg(joinCode),
+                    scope: FriendErrorScope.org,
+                  );
+                  if (result == null) return;
+                  if (careOn && share) {
+                    final ok = await setCareShareIn(container, result.id, true);
+                    if (!ok) showFriendMessage('care_share_failed'.tr());
+                  }
+                  if (sheetContext.mounted) {
+                    Navigator.of(sheetContext).pop(result);
+                  }
+                },
+              ),
+              FriendButton(
+                label: 'friends_not_now'.tr(),
+                secondary: true,
+                onPressed: () => Navigator.of(sheetContext).pop(),
+              ),
+            ],
+          ),
         ),
       ),
     ),

@@ -17,6 +17,7 @@ import 'package:silversole/shared/providers/diamonds_provider.dart';
 import 'package:silversole/shared/providers/friends_provider.dart';
 import 'package:silversole/shared/providers/game_activity_provider.dart';
 import 'package:silversole/shared/providers/game_sole_forwarding.dart';
+import 'package:silversole/shared/providers/webview_lifecycle.dart';
 import 'package:silversole/shared/providers/home_tab_provider.dart';
 import 'package:silversole/shared/providers/plaza_bridge.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
@@ -50,7 +51,7 @@ class PlazaTabPage extends ConsumerStatefulWidget {
 }
 
 class _PlazaTabPageState extends ConsumerState<PlazaTabPage>
-    with GameSoleForwarding {
+    with WebViewLifecyclePause, GameSoleForwarding {
   InAppWebViewController? _controller;
   bool _canGoBack = false;
 
@@ -73,7 +74,7 @@ class _PlazaTabPageState extends ConsumerState<PlazaTabPage>
   late final String _initialUrl;
 
   @override
-  InAppWebViewController? get soleForwardTarget => _controller;
+  InAppWebViewController? get lifecycleWebView => _controller;
 
   @override
   void initState() {
@@ -224,6 +225,7 @@ class _PlazaTabPageState extends ConsumerState<PlazaTabPage>
   }
 
   void _registerBridge(InAppWebViewController controller) {
+    registerSoleCalibHandler(controller, () => _onGamePage(controller));
     controller.addJavaScriptHandler(
       handlerName: PlazaBridge.appInfo,
       callback: (_) async {
@@ -343,7 +345,7 @@ class _PlazaTabPageState extends ConsumerState<PlazaTabPage>
                     answerGamePermission(request),
                 onLoadStart: (controller, url) => _loaded = false,
                 onLoadStop: (controller, url) {
-                  soleForwardReady = true;
+                  onSoleForwardLoaded();
                   _loaded = true;
                   _publishAppInfo();
                   _runPendingFriends();

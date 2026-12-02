@@ -72,6 +72,8 @@ dependencies:
   image_picker: ^1.2.4
   sign_in_with_apple: ^8.2.0
   flutter_dynamic_icon_plus: ^1.6.0
+  flutter_local_notifications: ^21.0.0
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:
@@ -118,9 +120,13 @@ flutter:
     - assets/images/
     - assets/images/games/
     - assets/translations/
+    # Same-age reference ranges for the fitness mini tests (empty until filled in).
+    - assets/norms/
     # App 圖示 picker previews (256px; the full-size sources next to them are not bundled).
     - assets/app_icon/preview/
     - assets/map_styles/
+    # Activity-recognition model (trees as JSON; see lib/core/activity/).
+    - assets/models/
     # Canned motion clips replayed by the pressure map's demo menu.
     - assets/foot-pressure-heatmpt-samples/
     # Mascot theme art. Register ONLY the folders actually rendered — the full

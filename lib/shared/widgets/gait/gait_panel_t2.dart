@@ -4,8 +4,10 @@ import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/models/gait_analysis_data.dart';
 import 'package:silversole/shared/models/mobility_card.dart';
+import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
 import 'package:silversole/shared/widgets/gait/gait_charts.dart';
 import 'package:silversole/shared/widgets/gait/gait_topic_sheet.dart';
+import 'package:silversole/shared/widgets/gait/gait_trend_cards.dart';
 import 'package:silversole/shared/widgets/gait/mobility_card_view.dart';
 import 'package:silversole/shared/widgets/theme_two/mascot_card.dart';
 
@@ -44,6 +46,12 @@ class GaitAnalysisPanelT2 extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
       children: [
+        // The one-line weekly summary leads the tab, once a week has a grade
+        // (while it is still collecting, the mobility card below already says
+        // so, and the sample page has no week to talk about). The mascot's head sits
+        // beside it.
+        if (mobility case final MobilityGraded card)
+          MascotCard(child: AiWeeklyCardBody(mobility: card, mascot: true)),
         _SampleBanner(beta: !snapshot.isSample),
         if (mobility case final card?)
           MascotCard(child: MobilityCardView(card: card)),
@@ -52,12 +60,25 @@ class GaitAnalysisPanelT2 extends StatelessWidget {
         else ...[
           _Hero(snapshot: snapshot),
 
-          _GroupLabel('gait_group_ability'.tr()),
-          _SpeedChartCard(snapshot: snapshot),
-          for (final metric in snapshot.ability) _MetricTile(metric: metric),
+          if (snapshot.showsWeeklyTrends) ...[
+            _GroupLabel(snapshot.chartLabelKey.tr()),
+            GaitWeeklyTrendCards(
+              weeks: snapshot.scale == GaitScale.month ? 4 : 12,
+            ),
+          ],
 
-          _GroupLabel('gait_group_stability'.tr()),
-          for (final metric in snapshot.stability) _MetricTile(metric: metric),
+          if (snapshot.withoutTrended(snapshot.ability).isNotEmpty ||
+              !snapshot.showsWeeklyTrends)
+            _GroupLabel('gait_group_ability'.tr()),
+          if (!snapshot.showsWeeklyTrends) _SpeedChartCard(snapshot: snapshot),
+          for (final metric in snapshot.withoutTrended(snapshot.ability))
+            _MetricTile(metric: metric),
+
+          if (!snapshot.showsWeeklyTrends ||
+              snapshot.withoutTrended(snapshot.stability).isNotEmpty)
+            _GroupLabel('gait_group_stability'.tr()),
+          for (final metric in snapshot.withoutTrended(snapshot.stability))
+            _MetricTile(metric: metric),
           if (snapshot.hasStanceChart)
             _Titled(
               title: 'gait_sect_lr_stance'.tr(),
@@ -109,7 +130,9 @@ class _SampleBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MascotCard(
-      key: beta ? GaitAnalysisPanelT2.betaBannerKey : GaitAnalysisPanelT2.sampleBannerKey,
+      key: beta
+          ? GaitAnalysisPanelT2.betaBannerKey
+          : GaitAnalysisPanelT2.sampleBannerKey,
       color: context.mascot.cardWarm,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(

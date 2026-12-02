@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 
 import {
   BANNED_WORDS,
+  FOCUS_AREAS,
+  FOCUS_GAMES,
+  FOCUS_NAMES,
   MISSION_IDS,
   MISSION_NAMES,
   PENDING_STALE_MS,
@@ -432,4 +435,72 @@ test('classifyRow: pending is busy until it is a minute old, then stale', () => 
     classifyRow({ status: 'pending', payload: null, created_at: 'not a date' }, now).kind,
     'busy',
   );
+});
+
+<<<<<<< HEAD
+test('validateOutput: guessed kinship or body state is rejected (12/1 live test)', () => {
+  const base = (greeting: string) => ({
+    greeting,
+    missions: [
+      { id: 'canoe', reason: '划一下獨木舟' },
+      { id: 'fish', reason: '接幾條魚' },
+      { id: 'laojie', reason: '去老街走走' },
+    ],
+  });
+  assert.equal(validateOutput(base('阿伯早安，來動一動吧！')), null);
+  assert.equal(validateOutput(base('阿公阿嬤早安！')), null);
+  assert.equal(validateOutput(base('今天精神很好，來玩吧！')), null);
+  assert.ok(validateOutput(base('早安，今天一起動一動吧！')));
+=======
+test('validateInput: focus keeps up to three known names, in order', () => {
+  const r = validateInput(
+    body({}, { focus: ['rhythm', 'walkMore', 'rearfootHeavy'] }),
+    NOW,
+  );
+  assert.ok(r.ok);
+  assert.deepEqual(r.value.stats.focus, ['rhythm', 'walkMore', 'rearfootHeavy']);
+});
+
+test('validateInput: focus is optional, and an empty list or null leaves it out', () => {
+  for (const focus of [undefined, null, []]) {
+    const r = validateInput(body({}, { focus }), NOW);
+    assert.ok(r.ok);
+    assert.ok(!('focus' in r.value.stats));
+  }
+});
+
+test('validateInput: focus rejects unknown names, repeats, more than three and non-lists', () => {
+  const bad = (focus: unknown) => !validateInput(body({}, { focus }), NOW).ok;
+  assert.ok(bad(['walkMore', 'nope']));
+  assert.ok(bad(['walkMore', 'walkMore']));
+  assert.ok(bad(['walkMore', 'rhythm', 'leftRight', 'steadiness']));
+  assert.ok(bad('walkMore'));
+  assert.ok(bad([1]));
+  assert.ok(bad([{ area: 'walkMore' }]));
+  assert.ok(bad(['walkmore']));
+  for (const f of FOCUS_AREAS) assert.ok(!bad([f]), f);
+});
+
+test('buildPrompt: focus becomes one line with the names and the games that fit', () => {
+  const r = validateInput(body({}, { focus: ['rhythm', 'leftRight'] }), NOW);
+  assert.ok(r.ok);
+  const { user } = buildPrompt(r.value.stats, r.value.day);
+  assert.ok(user.includes('這位長輩最近可以多練：練穩定的節奏（可以排：節奏踩踩、粗哥腳踏車）；練左右平均'));
+  assert.ok(user.includes('粗哥獨木舟'));
+});
+
+test('buildPrompt: no focus, no line about practising', () => {
+  const r = validateInput(body(), NOW);
+  assert.ok(r.ok);
+  const { user } = buildPrompt(r.value.stats, r.value.day);
+  assert.ok(!user.includes('最近可以多練'));
+});
+
+test('focus names and games: every game is a mission, no banned word in the names', () => {
+  for (const f of FOCUS_AREAS) {
+    assert.ok(FOCUS_GAMES[f].length > 0, f);
+    for (const id of FOCUS_GAMES[f]) assert.ok(MISSION_IDS.includes(id), `${f} ${id}`);
+    for (const word of BANNED_WORDS) assert.ok(!FOCUS_NAMES[f].includes(word), `${f} ${word}`);
+  }
+>>>>>>> feat/ai-coach
 });

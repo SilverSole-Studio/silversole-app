@@ -21,10 +21,29 @@ enum LocalSavableKey {
   gaitHistory('gait_history'),
   gameActivity('game_activity'),
   dailyMissionPlan('daily_mission_plan'),
+  // The old 每日任務-only consent. Read once to carry a "no" over; never written
+  // any more (see AiMissionsConsentNotifier).
   aiMissionsConsent('ai_missions_consent'),
-  aiMissionsFailedDay('ai_missions_failed_day'),
+  aiFeaturesConsent('ai_features_consent'),
+  weeklyGaitSummary('weekly_gait_summary'),
   fakeSubscription('fake_subscription'),
-  diamondExercise('diamond_exercise');
+  diamondExercise('diamond_exercise'),
+  focusProgress('focus_progress'),
+  // Which game worked for which practice area, for this wearer (phone only).
+  gameEffects('game_effects'),
+  // The daily reminder: on or off, the time, whether it was asked about.
+  dailyReminder('daily_reminder'),
+  // 體適能：出生年、性別（選填，只存在這支手機）與小測驗結果。
+  profileBirthYear('profile_birth_year'),
+  profileSex('profile_sex'),
+  fitnessResults('fitness_results'),
+  // Per-wearer percentile estimator and personalised activity head (lib/core/
+  // personal/); on the phone only, never uploaded.
+  personalNorm('personal_norm'),
+  personalHead('personal_head'),
+  // 健康站校正存檔 per sole (identityKey → record); phone only. See
+  // lib/core/ble/sole_calibration.dart.
+  soleCalib('sole_calib');
 
   const LocalSavableKey(this.value);
 

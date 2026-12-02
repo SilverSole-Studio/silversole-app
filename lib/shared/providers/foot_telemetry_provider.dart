@@ -4,6 +4,7 @@ import 'package:silversole/shared/models/foot_side.dart';
 import 'package:silversole/shared/models/live_telemetry_state.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
 import 'package:silversole/shared/providers/telemetry_process_providers/live_telemetry_notifier.dart';
+import 'package:silversole/shared/providers/telemetry_process_providers/live_telemetry_ui_provider.dart';
 
 /// What a foot with no sole on it reads — never a stale window from a sole
 /// that has been unpaired or re-assigned.
@@ -22,7 +23,7 @@ final footTelemetryProvider = Provider.family<LiveTelemetryState, FootSide>((
   side,
 ) {
   final key = ref.watch(footSoleKeyProvider(side));
-  return key == null ? _noTelemetry : ref.watch(liveTelemetryProvider(key));
+  return key == null ? _noTelemetry : ref.watch(liveTelemetryUiProvider(key));
 });
 
 /// The sole the single-sole UI means: the primary device the wearer picked,
@@ -51,8 +52,16 @@ final primarySoleKeyProvider = Provider<String?>(
 );
 
 /// Live telemetry from the primary sole — what every screen written before
-/// two feet existed reads, through `telemetryViewProvider`.
+/// two feet existed reads, through `telemetryViewProvider`. At most 10 Hz
+/// ([liveTelemetryUiProvider]): for drawing only.
 final primaryTelemetryProvider = Provider<LiveTelemetryState>((ref) {
+  final key = ref.watch(primarySoleKeyProvider);
+  return key == null ? _noTelemetry : ref.watch(liveTelemetryUiProvider(key));
+});
+
+/// The same sole as [primaryTelemetryProvider], every sample (50 Hz). For
+/// code that computes on the samples, not for anything drawn.
+final primaryTelemetryRawProvider = Provider<LiveTelemetryState>((ref) {
   final key = ref.watch(primarySoleKeyProvider);
   return key == null ? _noTelemetry : ref.watch(liveTelemetryProvider(key));
 });
@@ -75,10 +84,10 @@ final primaryTelemetryProvider = Provider<LiveTelemetryState>((ref) {
 /// therefore independent of which sole the single-sole UI means.
 final rightFootTelemetryProvider = Provider<LiveTelemetryState>((ref) {
   final assigned = ref.watch(footSoleKeyProvider(FootSide.right));
-  if (assigned != null) return ref.watch(liveTelemetryProvider(assigned));
+  if (assigned != null) return ref.watch(liveTelemetryUiProvider(assigned));
 
   final leftKey = ref.watch(footSoleKeyProvider(FootSide.left));
   final fallback = ref.watch(primarySoleKeyProvider);
   if (fallback == null || fallback == leftKey) return _noTelemetry;
-  return ref.watch(liveTelemetryProvider(fallback));
+  return ref.watch(liveTelemetryUiProvider(fallback));
 });

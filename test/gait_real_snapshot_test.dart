@@ -156,7 +156,7 @@ void main() {
     expect(_value(s.stability, 'gait_metric_double_support'), '16.7');
   });
 
-  test('quarter draws weekly lines once 28 days are in', () {
+  test('quarter shows the weekly trend cards once 28 days are in', () {
     final s = realGaitSnapshot(
       scale: GaitScale.quarter,
       history: _history([for (var i = 0; i < 28; i++) _day(i, 3000 + i * 10)]),
@@ -166,14 +166,8 @@ void main() {
     expect(s.isPending, isFalse);
     // Eight empty weeks before the first one worn are not drawn.
     expect(s.series, hasLength(4));
-    expect(s.smallMultiplesTitleKey, 'gait_sect_weekly_metrics');
-    expect(
-      s.smallMultiples.map((l) => l.nameKey),
-      containsAll(['gait_metric_daily_steps', 'gait_metric_cadence']),
-    );
-    for (final line in s.smallMultiples) {
-      expect(line.values, hasLength(4), reason: 'only weeks with data');
-    }
+    expect(s.smallMultiples, isEmpty, reason: 'the trend cards draw the weeks');
+    expect(s.showsWeeklyTrends, isTrue);
   });
 
   test('a stored day whose figures are not finite leaves those rows out', () {

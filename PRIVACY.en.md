@@ -1,7 +1,7 @@
 # SilverSole App Privacy Policy
 
-**Last updated: August 31, 2026**
-**Effective date: August 31, 2026**
+**Last updated: December 2, 2026**
+**Effective date: December 1, 2026**
 
 > This is the English translation of the SilverSole privacy policy. In the event of any discrepancy, the Traditional Chinese version (`PRIVACY.zh-TW.md`) shall prevail.
 
@@ -86,6 +86,8 @@ We collect and use your personal data for the following specific purposes:
 | Device connection and binding | Scanning, pairing, and connecting the smart insole; remembering your preferred device |
 | Core functionality | Real-time gait and pressure charts, battery and connection status, fall alerts, activity statistics and analytics |
 | Location and safe-zone features | Displaying device location and safe-zone boundaries on the map |
+| AI-written text (optional, with your separate consent) | Writing the weekly gait sentence from your gait summary |
+| Daily missions and daily reminder | Picking your three daily missions and the game to practise on your phone from your own play and gait records, and reminding you with a local notification at the time you set (no server involved) |
 | Service operation and improvement | Troubleshooting, bug fixing, delivering update notifications |
 | Legal compliance | Responding to lawful requests from competent authorities |
 
@@ -99,7 +101,7 @@ We collect and use your personal data for the following specific purposes:
 | --- | --- | --- |
 | Bluetooth (scan / connect) | Discover and connect to the smart insole | The device cannot connect; all live features are unavailable |
 | Location (precise / approximate) | (1) Required by the OS for Bluetooth scanning on Android 11 and below; (2) showing your position on the map and setting safe zones | Map positioning is unavailable; on some Android versions Bluetooth scanning will not work |
-| Notifications | Ongoing Bluetooth connection notice, fall and anomaly alerts | You will not receive alerts |
+| Notifications | Ongoing Bluetooth connection notice, fall and anomaly alerts, and the daily reminder once you agree to it | You will not receive alerts or reminders |
 | Foreground service (Android) | Keeps the insole's Bluetooth connection alive while the App is in the background or the screen is locked | The connection drops when you leave the App, producing gaps in your records |
 | Network access | Reaching the backend, loading maps and mini-games, checking for updates | Only offline features remain usable |
 | File access / sharing | Exporting your recorded sessions as a JSON file via the system share sheet | You cannot export data |
@@ -118,6 +120,7 @@ The following is kept on your device only and is never uploaded automatically:
 - Paired Bluetooth device list and preferred device
 - A rolling buffer of recent live sensor samples (cleared when the App closes)
 - The fall-event counter (valid for the current App session only; reset on restart)
+- Records used for the daily missions and reminder: today's missions, recent play history, a tally of which game helped which practice area, and the reminder's on/off and time (worked out on the phone only, never uploaded)
 - Local storage created by the mini-game web pages inside the in-app WebView
 
 **How to delete**: clear the App's data in your system settings, or uninstall the App.
@@ -130,6 +133,8 @@ The following is kept on your device only and is never uploaded automatically:
 | Device status and heartbeat records | 12 months |
 | Measurement and activity records | 12 months |
 | Location records | 3 months |
+| AI-written text (weekly sentence) | 12 months |
+| Daily walking totals and possible-fall times shared with a care centre's caregivers (only if you tick sharing) | 12 months |
 
 Once the retention period expires, the purpose of collection ceases, or you exercise your right to erasure, we delete, destroy, or anonymize your personal data, unless retention is required by law.
 
@@ -145,8 +150,35 @@ The App integrates the following third-party services, each governed by its own 
 | Google Maps Platform | Google LLC | Map tiles and rendering | Map viewport coordinates, device and network information |
 | Cloudflare | Cloudflare, Inc. | Hosting of the in-app HTML5 mini-games | IP address, browser information |
 | GitHub | GitHub, Inc. (Microsoft) | Checking for and downloading App updates | IP address, User-Agent |
+| Gemini API (Google AI Studio) | Google LLC | Writing the weekly sentence (only after you agree to AI features) | Three state words (such as "walked more than usual"), with no numbers, dates, name, account, contact details, device ID or raw sensor data |
 
 The App contains **no** third-party advertising SDKs, behavioral tracking SDKs, or social login SDKs.
+
+### AI features (optional)
+
+The App asks an AI to help write text in one place: the one-line weekly summary at the top of the gait page. It is **off by default** and is used only after you tap "Agree" on the "AI features" page in the App. **The daily missions use no AI and send no data**: the App picks them on your phone from your own records.
+
+- **What is sent**: the weekly gait summary (how your walking amount, rhythm and left-right balance compare with your own usual, with the weekly figures behind them and the days you wore the insoles).
+- **What is not sent**: your name, account, phone, email, the insole's device ID, and raw sensor data.
+- **How it is sent**: the data goes to our server first, which passes it to an AI model provider to write the text, currently Google (Gemini). Only three state words (such as "walked more than usual") are sent to Google, with no numbers or dates.
+- **Free plan**: we currently use the free plan of Google AI Studio. Under Google's terms, content sent on the free plan may be used by Google to improve its products and services and may be reviewed by humans.
+- **Retention**: we keep only the text the AI wrote that passed our content checks (for 12 months), not the numbers that were sent.
+- **Purpose limit**: used only to write the text in that one place. The text compares you with your own usual and is for health promotion and exercise participation, not for medical use.
+- **If you do not agree or turn it off**: everything else works as usual and the gait page shows a fixed sentence. You can turn it off any time under Settings › AI features, after which no data is sent.
+
+### Sharing with a care centre's caregivers (optional)
+
+When you join a care centre or community site you can tick "Share my walking record with this centre's caregivers". It is **off by default** and you can turn it off at any time on that centre's page. A family member acting for you uses the same steps.
+
+- **What is shared**: daily steps, minutes of walking, three status words (steps, walking rhythm and left-right balance compared with your own usual), the last sync time, and the time of a possible fall as judged by the app. While the app is in use it sends today's totals about every 15 minutes. **Not** shared: raw sensor data, location, your name; caregivers see the nickname you chose in the friends feature. A possible fall is only a prompt for a caregiver to go and check, not a medical judgement.
+- **Who can see it**: only the caregivers on that centre's list, and only people who ticked sharing and are still in that centre. Caregivers of other centres, and anyone outside the company, cannot.
+- **How to stop**: turn sharing off on the centre's page, or leave the centre. Caregivers stop seeing you at once; totals already uploaded are deleted after the retention period below.
+- **Retention**: 12 months on our server, then deleted automatically. Deleted with your account.
+- **If you do not agree**: everything else works as usual and the app uploads none of this.
+
+### Notifications
+
+The daily reminder is a local scheduled notification: the App sets it up on your phone, and the phone shows it at the time you choose (9:00 a.m. by default). It says which game is suggested for today and one line of basis from your own records. **This does not go through our servers or any server**, and no push token is used. The first time you see your daily missions the App asks whether you want it, and only after you agree does it ask the phone's system for notification permission. You can turn it off or change the time any time under Settings › Daily reminder, or turn notifications off in your phone's system settings.
 
 ### In-app web content and mini-games
 
@@ -163,7 +195,7 @@ We disclose your personal data only in the following circumstances:
 3. **Legal requirements** — lawful requests from courts, prosecutors, or competent authorities.
 4. **Corporate transactions** — in a merger, acquisition, or reorganization, with prior notice to you by appropriate means.
 
-**International transfers**: the servers of the above providers may be located outside Taiwan (for example, in the United States or Singapore). By using the App, you understand and agree that your data may be transferred to, processed, and stored abroad. We require our processors to apply protections no lower than those set out in this policy.
+**International transfers**: the servers of the above providers may be located outside Taiwan (for example, in Japan, the United States or Singapore). By using the App, you understand and agree that your data may be transferred to, processed, and stored abroad. We require our processors to apply protections no lower than those set out in this policy.
 
 ---
 

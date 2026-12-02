@@ -5,15 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:silversole/constants.dart';
+import 'package:silversole/core/coach/focus_area.dart';
+import 'package:silversole/core/coach/focus_plain.dart';
 import 'package:silversole/core/missions/mission_catalog.dart';
 import 'package:silversole/core/missions/mission_plan.dart';
 import 'package:silversole/core/missions/rule_planner.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
-import 'package:silversole/shared/providers/ai_missions_provider.dart';
 import 'package:silversole/shared/providers/game_activity_provider.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/providers/mission_plan_provider.dart';
+import 'package:silversole/shared/providers/reminder_provider.dart';
+import 'package:silversole/shared/widgets/coach/coach_card_view.dart';
 
 /// Opens the "daily missions" sheet (the home FAB's mission action).
 Future<void> showDailyMissionsBottomSheet(BuildContext context) {
@@ -34,6 +37,7 @@ class _Mission {
     required this.subtitle,
     this.completed = false,
     this.onGo,
+    this.detail,
   });
 
   final IconData icon;
@@ -46,6 +50,10 @@ class _Mission {
   /// Tapped from the gray "go" button on an incomplete mission. Null when
   /// [completed].
   final VoidCallback? onGo;
+
+  /// The coach's full main basis (the wearer's own figures), shown when the
+  /// (i) button is tapped; null when the mission has none.
+  final String? detail;
 }
 
 /// The icon of each mission in [MissionCatalog].
@@ -75,11 +83,13 @@ const _missionIcons = <String, IconData>{
 /// ([gameActivityProvider]). There is no walking mission here: the app has no
 /// pedometer of its own to count it with.
 ///
-/// Only with `AI_MISSIONS` on ([aiMissionsEnabledProvider]): the first opening
-/// asks whether the wearer agrees to have their numbers sent so Claude can
-/// write the day's wording, the bottom of the sheet has a switch to change
-/// that, and a plan the server wrote shows its greeting, each mission's
-/// reason and an "AI picks" label. With it off none of that exists.
+/// A mission the AI coach picked for a weak spot shows its "main basis" under
+/// the title (the wearer's own numbers, fixed sentences, no language model),
+/// and a game that has worked for this wearer before says so.
+///
+/// The first time the sheet is opened it also asks, once, whether to remind
+/// the wearer every morning ([ReminderSettingsNotifier]); a no is never asked
+/// again, the switch in Settings stays.
 class DailyMissionsSheet extends ConsumerStatefulWidget {
   const DailyMissionsSheet({super.key});
 
@@ -94,27 +104,58 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _askFirstTime());
   }
 
-  /// The first time the sheet opens with AI on and no answer yet. Closing the
-  /// dialog any other way than a button leaves it unanswered: asked again next
-  /// time.
+  /// The first time the sheet opens: asks whether to send a reminder every
+  /// morning. Closing the dialog any other way than a button leaves it
+  /// unanswered and it is asked again next time; the system's own permission
+  /// prompt follows only after a yes.
   Future<void> _askFirstTime() async {
-    if (!ref.read(aiMissionsEnabledProvider)) return;
-    final consent = await ref.read(aiMissionsConsentProvider.future);
-    if (!mounted || consent != AiMissionsConsent.unset) return;
-    final agreed = await _askConsent(context);
-    if (agreed == null) return;
-    await ref
-        .read(aiMissionsConsentProvider.notifier)
-        .set(agreed ? AiMissionsConsent.yes : AiMissionsConsent.no);
+    final settings = await ref.read(reminderSettingsProvider.future);
+    if (!mounted || settings.asked) return;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('reminder_ask_dialog'),
+        title: Text('reminder_ask_title'.tr()),
+        content: Text('reminder_ask_body'.tr()),
+        actions: [
+          TextButton(
+            key: const Key('reminder_ask_no'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text('reminder_ask_no'.tr()),
+          ),
+          FilledButton(
+            key: const Key('reminder_ask_yes'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text('reminder_ask_yes'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (yes == null || !mounted) return;
+    final notifier = ref.read(reminderSettingsProvider.notifier);
+    if (yes) {
+      await notifier.enable();
+    } else {
+      await notifier.declineFirstAsk();
+    }
   }
 
-  /// The switch at the bottom. Turning it on from anything but a yes asks
-  /// again, so what is sent is always shown before it is agreed to.
-  Future<void> _onSwitch(bool on) async {
-    final notifier = ref.read(aiMissionsConsentProvider.notifier);
-    if (!on) return notifier.set(AiMissionsConsent.no);
-    final agreed = await _askConsent(context);
-    if (agreed == true) await notifier.set(AiMissionsConsent.yes);
+  /// The line under a mission still to do: for a weak spot the coach found, one
+  /// plain sentence with no figures (and, for a game that worked before, one
+  /// more fixed line), else the plain default. The numbers behind it are in
+  /// [_Mission.detail], opened by the (i) button.
+  String _subtitle(MissionPlanItem item, {required bool isCheck}) {
+    final focus = item.focus;
+    if (focus != null) {
+      final line = focus.cardLineKey.tr();
+      return item.proven
+          ? '$line\n${'explain_effective'.tr(args: [_areaShort(focus).tr()])}'
+          : line;
+    }
+    return item.reason ??
+        (isCheck
+            ? 'mission_measure_subtitle'.tr()
+            : 'mission_game_subtitle'.tr());
   }
 
   _Mission _mission(
@@ -133,11 +174,9 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
       // for the missions still to do.
       subtitle: done
           ? 'mission_done'.tr()
-          : (item.reason ??
-                (isCheck
-                    ? 'mission_measure_subtitle'.tr()
-                    : 'mission_game_subtitle'.tr())),
+          : _subtitle(item, isCheck: isCheck),
       completed: done,
+      detail: done || item.why == null ? null : explanationText(item.why!),
       onGo: done
           ? null
           : () {
@@ -194,12 +233,6 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
         ),
     ];
     final remaining = missions.where((m) => !m.completed).length;
-    final aiEnabled = ref.watch(aiMissionsEnabledProvider);
-    final consent = aiEnabled
-        ? ref.watch(aiMissionsConsentProvider).value
-        : null;
-    final isAi = plan?.source == MissionPlanSource.ai;
-    final greeting = isAi ? plan?.greeting : null;
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -223,14 +256,9 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
                     'daily_missions_title'.tr(),
                     style: context.textTheme.displaySmall,
                   ),
-                  if (isAi) const _AiBadge(),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              if (greeting != null) ...[
-                Text(greeting, style: context.textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.sm),
-              ],
               if (plan != null)
                 Text(
                   'daily_missions_subtitle'.tr(args: ['$remaining']),
@@ -248,17 +276,6 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
                 if (i > 0) const Divider(height: AppSpacing.xl),
                 _MissionRow(mission: missions[i]),
               ],
-              if (aiEnabled) ...[
-                const Divider(height: AppSpacing.xl),
-                SwitchListTile(
-                  key: const Key('ai_missions_switch'),
-                  contentPadding: EdgeInsets.zero,
-                  secondary: Icon(LucideIcons.sparkles, color: context.accent),
-                  title: Text('ai_missions_toggle'.tr()),
-                  value: consent == AiMissionsConsent.yes,
-                  onChanged: consent == null ? null : _onSwitch,
-                ),
-              ],
             ],
           ),
         ),
@@ -267,94 +284,34 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
   }
 }
 
-/// Asks whether the numbers may be sent. True for agree, false for "not now",
-/// null when the dialog is closed some other way.
-Future<bool?> _askConsent(BuildContext context) {
-  return showDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) {
-      const bullets = [
-        'ai_missions_consent_item_games',
-        'ai_missions_consent_item_plays',
-        'ai_missions_consent_item_check',
-        'ai_missions_consent_item_gait',
-      ];
-      return AlertDialog(
-        title: Text('ai_missions_consent_title'.tr()),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('ai_missions_consent_intro'.tr()),
-              const SizedBox(height: AppSpacing.sm),
-              for (final key in bullets)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Text('・${key.tr()}'),
-                ),
-              const SizedBox(height: AppSpacing.sm),
-              Text('ai_missions_consent_outro'.tr()),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            key: const Key('ai_consent_no'),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text('ai_missions_consent_no'.tr()),
-          ),
-          FilledButton(
-            key: const Key('ai_consent_yes'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text('ai_missions_consent_yes'.tr()),
-          ),
-        ],
-      );
-    },
-  );
-}
+/// The short name of a practice theme, for "this game works for you on …".
+String _areaShort(FocusArea area) => switch (area) {
+  FocusArea.walkMore => 'effect_area_walk_more',
+  FocusArea.rhythm => 'effect_area_rhythm',
+  FocusArea.leftRight => 'effect_area_left_right',
+  FocusArea.steadiness => 'effect_area_steadiness',
+  FocusArea.rearfootHeavy => 'effect_area_rearfoot_heavy',
+};
 
-/// The "AI picks" label by the sheet's title: an icon and words, so it does
-/// not rest on a colour or a symbol alone.
-class _AiBadge extends StatelessWidget {
-  const _AiBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final color = context.accent;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
-      decoration: ShapeDecoration(
-        color: color.withValues(alpha: 0.12),
-        shape: const StadiumBorder(),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(LucideIcons.sparkles, size: 16, color: color),
-          const SizedBox(width: AppSpacing.xs),
-          Text(
-            'ai_missions_badge'.tr(),
-            style: context.textTheme.labelLarge?.copyWith(color: color),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MissionRow extends StatelessWidget {
+class _MissionRow extends StatefulWidget {
   const _MissionRow({required this.mission});
 
   final _Mission mission;
 
   @override
+  State<_MissionRow> createState() => _MissionRowState();
+}
+
+class _MissionRowState extends State<_MissionRow> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
+    final mission = widget.mission;
+    final detail = mission.detail;
+    final muted = context.textTheme.bodySmall?.copyWith(
+      color: context.colorScheme.onSurfaceVariant,
+    );
     return Row(
       children: [
         SizedBox(
@@ -369,14 +326,34 @@ class _MissionRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(mission.title, style: context.textTheme.titleMedium),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                mission.subtitle,
-                style: context.textTheme.bodySmall?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      mission.title,
+                      style: context.textTheme.titleMedium,
+                    ),
+                  ),
+                  if (detail != null)
+                    IconButton(
+                      key: const Key('mission_why_button'),
+                      tooltip: 'mission_why_tooltip'.tr(),
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        LucideIcons.info,
+                        size: 18,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
+                      onPressed: () => setState(() => _open = !_open),
+                    ),
+                ],
               ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(mission.subtitle, style: muted),
+              if (detail != null && _open) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(detail, key: const Key('mission_why_detail'), style: muted),
+              ],
             ],
           ),
         ),

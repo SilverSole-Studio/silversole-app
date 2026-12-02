@@ -11,6 +11,7 @@ import 'package:silversole/core/utils/game_path.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/providers/game_activity_provider.dart';
 import 'package:silversole/shared/providers/game_sole_forwarding.dart';
+import 'package:silversole/shared/providers/webview_lifecycle.dart';
 import 'package:silversole/shared/providers/plaza_bridge.dart';
 
 /// Full-screen in-app browser for a game URL (flutter_inappwebview v6).
@@ -45,13 +46,13 @@ class GameWebViewPage extends ConsumerStatefulWidget {
 }
 
 class _GameWebViewPageState extends ConsumerState<GameWebViewPage>
-    with GameSoleForwarding {
+    with WebViewLifecyclePause, GameSoleForwarding {
   InAppWebViewController? _controller;
   double _progress = 0;
   bool _closing = false;
 
   @override
-  InAppWebViewController? get soleForwardTarget => _controller;
+  InAppWebViewController? get lifecycleWebView => _controller;
 
   // 玩遊戲時把 Android 的系統導覽列與狀態列收起來（從邊緣滑一下會暫時出現），
   // 跟一般手遊一樣把整個畫面讓給遊戲；三鍵導覽列的手機（例如 OPPO 調大顯示大小）
@@ -136,6 +137,13 @@ class _GameWebViewPageState extends ConsumerState<GameWebViewPage>
                 debugPrint('[Game] gameScore: $args');
               },
             );
+            registerSoleCalibHandler(
+              controller,
+              () async => PlazaBridge.isGameOrigin(
+                await controller.getUrl(),
+                Constants.gameUrl,
+              ),
+            );
             // Online play, same rule as the plaza tab: only the games' own site.
             controller.addJavaScriptHandler(
               handlerName: PlazaBridge.mpSession,
@@ -166,7 +174,7 @@ class _GameWebViewPageState extends ConsumerState<GameWebViewPage>
               answerGamePermission(request),
           onLoadStop: (controller, url) {
             // The page's sole handlers are installed → start forwarding.
-            soleForwardReady = true;
+            onSoleForwardLoaded();
           },
           onProgressChanged: (controller, progress) {
             if (!mounted) return;

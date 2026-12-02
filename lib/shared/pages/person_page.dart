@@ -11,7 +11,10 @@ import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/system_font_scale.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/models/list_tile_data_model.dart';
+import 'package:silversole/shared/pages/ai_consent_page.dart';
+import 'package:silversole/shared/providers/ai_missions_provider.dart';
 import 'package:silversole/shared/models/user_identity.dart';
+import 'package:silversole/shared/providers/care_providers.dart';
 import 'package:silversole/shared/providers/friends_provider.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
 import 'package:silversole/shared/widgets/friends/friend_widgets.dart';
@@ -25,7 +28,9 @@ import 'package:silversole/shared/widgets/aa_unlock.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
 import 'package:silversole/shared/widgets/delete_account_tile.dart';
 import 'package:silversole/shared/widgets/privacy_policy_link.dart';
+import 'package:silversole/shared/widgets/reminder_settings_rows.dart';
 import 'package:silversole/shared/widgets/settings_row.dart';
+import 'package:silversole/shared/widgets/fitness/fitness_profile_editor.dart';
 
 import '../../core/error/result.dart';
 import '../providers/auth_provider.dart';
@@ -112,6 +117,8 @@ class _PersonPageState extends ConsumerState<PersonPage> {
     final nickname = profile?.nickname?.trim();
     final hasNickname = nickname != null && nickname.isNotEmpty;
     final aaActive = ref.watch(activeAgingEnabledProvider);
+    // 銀足照護站: only an account on some org's caregiver list sees the row.
+    final careVisible = isSignedIn && ref.watch(careEntryVisibleProvider);
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -176,6 +183,8 @@ class _PersonPageState extends ConsumerState<PersonPage> {
                 ],
               ),
             ),
+            // 同齡參考範圍用的出生年與性別：選填，只存在這支手機。
+            const AppCard(child: FitnessProfileEditor()),
             SettingsGroup(
               title: 'my_insoles'.tr(),
               children: [
@@ -201,6 +210,17 @@ class _PersonPageState extends ConsumerState<PersonPage> {
                     onTap: () => isSignedIn
                         ? context.push('/active-aging')
                         : context.push('/sign-in'),
+                  ),
+                ],
+              ),
+            if (careVisible)
+              SettingsGroup(
+                children: [
+                  SettingsRow(
+                    icon: LucideIcons.heart,
+                    title: 'care_title'.tr(),
+                    showChevron: true,
+                    onTap: () => context.push('/care'),
                   ),
                 ],
               ),
@@ -293,6 +313,9 @@ class _PersonPageState extends ConsumerState<PersonPage> {
                   showChevron: true,
                   onTap: () => context.push('/app-icon'),
                 ),
+                const ReminderSettingsRows(),
+                if (ref.watch(aiMissionsEnabledProvider))
+                  const _AiFeaturesRow(),
                 SettingsRow(
                   icon: LucideIcons.shieldCheck,
                   title: 'privacy_policy'.tr(),
@@ -327,6 +350,41 @@ class _PersonPageState extends ConsumerState<PersonPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The AI features switch: on shows the consent page first (so what is sent
+/// is always in front of the wearer when they agree), off stops anything being
+/// sent. The only AI feature is the weekly sentence. Only in builds with
+/// `AI_MISSIONS` on.
+class _AiFeaturesRow extends ConsumerWidget {
+  const _AiFeaturesRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final consent = ref.watch(aiMissionsConsentProvider).value;
+    final on = consent == AiMissionsConsent.yes;
+    Future<void> toggle(bool value) async {
+      if (!value) {
+        await ref
+            .read(aiMissionsConsentProvider.notifier)
+            .set(AiMissionsConsent.no);
+        return;
+      }
+      await askAiConsent(context, ref);
+    }
+
+    return SettingsRow(
+      icon: LucideIcons.sparkles,
+      title: 'ai_features_title'.tr(),
+      subtitle: (on ? 'ai_features_on' : 'ai_features_off').tr(),
+      onTap: consent == null ? null : () => toggle(!on),
+      trailing: Switch(
+        key: const Key('ai_features_switch'),
+        value: on,
+        onChanged: consent == null ? null : toggle,
       ),
     );
   }

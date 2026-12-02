@@ -5,10 +5,16 @@
 更新內容:
 
 - iPad 可橫向使用，開啟「幕前調度」時畫面也能正常展開；手機仍維持直向。
+- 步態頁最上面多一句「這週跟平常比」的話：同意後由 AI 每週寫一次，沒同意或沒網路時用 App 的固定句型。點開可看三行白話。
+- 「設定」多一個「AI 功能」開關和一頁說明（送什麼、送去哪、用來做什麼），每日任務與每週一句話共用，隨時可以關掉。
+- 步態頁最下面可以看每週趨勢：近 4 週或近 12 週，六項數字各一張折線，灰色是自己前幾週的平常範圍。
 
 Updates:
 
 - iPad now rotates to landscape and displays correctly with Stage Manager; phones stay portrait.
+- The gait tab opens with a one-line weekly note against your own usual: written by AI once a week after you agree, or by the app's fixed wording otherwise. Tap it for three plain lines.
+- Settings has an AI features switch and a page saying what is sent, where it goes and what it is for; daily missions and the weekly note share it and it can be turned off any time.
+- The bottom of the gait tab opens week-by-week trends: the last 4 or 12 weeks, one line for each of six figures, with your own usual range in grey.
 
 ## v1.13.7
 

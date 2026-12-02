@@ -11,6 +11,10 @@ import 'package:silversole/shared/pages/devices_page.dart';
 import 'package:silversole/core/utils/foot_load_balance.dart';
 import 'package:silversole/shared/pages/foot_check_result_page.dart';
 import 'package:silversole/shared/pages/foot_check_session_page.dart';
+import 'package:silversole/core/fitness/fitness_types.dart';
+import 'package:silversole/shared/pages/fitness/fitness_hub_page.dart';
+import 'package:silversole/shared/pages/fitness/fitness_test_page.dart';
+import 'package:silversole/shared/pages/care/care_routes.dart';
 import 'package:silversole/shared/pages/friends/friends_routes.dart';
 import 'package:silversole/shared/pages/friends/nickname_setup_page.dart';
 import 'package:silversole/shared/pages/firmware_update_page.dart';
@@ -62,6 +66,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           report: (state.extra as FootCheckReport?) ?? FootCheckReport.empty,
         ),
       ),
+      GoRoute(path: '/fitness', builder: (_, _) => const FitnessHubPage()),
+      GoRoute(
+        path: '/fitness/:test',
+        redirect: (_, state) =>
+            FitnessTest.fromWire(state.pathParameters['test']) == null
+            ? '/fitness'
+            : null,
+        builder: (_, state) => FitnessTestPage(
+          test: FitnessTest.fromWire(state.pathParameters['test'])!,
+        ),
+      ),
       GoRoute(path: '/my-devices', builder: (_, _) => const DevicesRoute()),
       GoRoute(
         path: '/firmware-update',
@@ -81,6 +96,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const ActiveAgingPage(),
       ),
       friendsRoute(enabled: friendsOn),
+      careRoute(),
       shareLinkRoute(enabled: friendsOn),
       GoRoute(
         path: '/game-webview',

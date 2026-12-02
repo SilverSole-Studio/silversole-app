@@ -29,11 +29,15 @@ class GaitReferenceBand {
     required this.value,
     required this.uncertainty,
     required this.label,
+    this.showLine = true,
   });
 
   final double value;
   final double uncertainty;
   final String label;
+
+  /// The dashed centre line and its [label]; off leaves only the band.
+  final bool showLine;
 }
 
 /// Y range padded past the data and snapped to [step], so a nearly flat series
@@ -59,6 +63,7 @@ FlTitlesData _bucketTitles(
   int count, {
   bool week = false,
   double? leftInterval,
+  bool bottom = true,
 }) {
   final every = count > 8 ? 3 : 1;
   return FlTitlesData(
@@ -79,24 +84,26 @@ FlTitlesData _bucketTitles(
               ),
             ),
           ),
-    bottomTitles: AxisTitles(
-      sideTitles: SideTitles(
-        showTitles: true,
-        reservedSize: 20,
-        getTitlesWidget: (value, meta) {
-          final index = value.round();
-          if (index % every != 0 && index != count - 1) {
-            return const SizedBox.shrink();
-          }
-          return Text(
-            week ? 'W${index + 1}' : '${index + 1}',
-            style: context.textTheme.labelMedium?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
+    bottomTitles: !bottom
+        ? const AxisTitles()
+        : AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 20,
+              getTitlesWidget: (value, meta) {
+                final index = value.round();
+                if (index % every != 0 && index != count - 1) {
+                  return const SizedBox.shrink();
+                }
+                return Text(
+                  week ? 'W${index + 1}' : '${index + 1}',
+                  style: context.textTheme.labelMedium?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
-    ),
+          ),
   );
 }
 
@@ -167,6 +174,8 @@ class GaitTrendChart extends StatelessWidget {
     this.reference,
     this.showLeftAxis = false,
     this.weekLabels = false,
+    this.showBottomTitles = true,
+    this.showGrid = true,
   });
 
   final List<double> values;
@@ -187,6 +196,14 @@ class GaitTrendChart extends StatelessWidget {
 
   /// Label buckets `W1`, `W4`… instead of plain numbers.
   final bool weekLabels;
+
+  /// The bucket numbers under the plot; off for a card that says its figure
+  /// elsewhere.
+  final bool showBottomTitles;
+
+  /// The horizontal rules behind the plot; off for a card that draws only its
+  /// line and its band.
+  final bool showGrid;
 
   @override
   Widget build(BuildContext context) {
@@ -234,13 +251,14 @@ class GaitTrendChart extends StatelessWidget {
       LineChartData(
         minY: bounds.min,
         maxY: bounds.max,
-        gridData: _grid(context),
+        gridData: showGrid ? _grid(context) : const FlGridData(show: false),
         borderData: FlBorderData(show: false),
         titlesData: _bucketTitles(
           context,
           values.length,
           week: weekLabels,
           leftInterval: showLeftAxis ? step * 2 : null,
+          bottom: showBottomTitles,
         ),
         lineTouchData: const LineTouchData(enabled: false),
         rangeAnnotations: RangeAnnotations(
@@ -265,7 +283,7 @@ class GaitTrendChart extends StatelessWidget {
         ),
         extraLinesData: ExtraLinesData(
           horizontalLines: [
-            if (reference != null)
+            if (reference != null && reference.showLine)
               HorizontalLine(
                 y: reference.value,
                 color: context.colorScheme.onSurfaceVariant,

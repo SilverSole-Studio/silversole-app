@@ -1,6 +1,8 @@
 <!-- supabase/README.md -->
 # supabase：銀足的伺服器端（好友系統）
 
+> **`functions/daily-missions/` 與 `migrations/20261101130000_daily_mission_plans.sql`（含 tests）：12/2 起 App 不再呼叫；正式庫已換成空殼（回 retired）、`daily_mission_plans` 表已刪（migration 20261202140000），後台有空把函式刪掉即可。** 每日任務改由 App 在手機上用 AI 教練（`planByRules`）排，不再送資料給 LLM；正式庫那支由主視窗處理，這裡先不刪檔。下面表格裡「每日任務 AI 版」的說明與 `AI_MISSIONS` 開關現在只剩週報在用。
+
 **狀態：2026-10-27 已套用到正式庫（SilverSole，`buvdyjzxeojpuiqeyteh`）**：兩支 migration 都已套用，Edge Function `delete-account` 也已部署。這次跳過了下面「套用順序」的第 2–4 步（先在 Supabase 分支實測），原因是正式版 App 已經在呼叫這些表，不套的話好友功能本來就是壞的；實機實測改在 TestFlight 做。套用前跑過「套用前比對」：沒有撞名，本機測試 60/60 通過。正式庫沒有 `supabase_migrations` 紀錄表，這兩支是用 `supabase db query -f` 直接執行的。之後的 migration 一樣要先問 user。
 
 **`devices` 的 SELECT 政策是 `true`（任何登入者都讀得到所有裝置的電量與心跳時間），且 `user_devices` 任何人都能替自己綁別人的 device_id：** `20261101120000_devices_rls.sql` 修了這兩個洞（只讀自己綁定的裝置、拿掉直接 INSERT 綁定）。**2026-10-31 已套用到正式庫**（user 同意；先在正式庫交易裡試跑、確認一般登入者看得到的裝置從 4 台變 0 台後還原，再用 apply_migration 套上，migration 名稱 `devices_rls`）。
@@ -20,6 +22,9 @@ App 端：`lib/core/friends/supabase_friends_repository.dart`（`friends_provide
 | `tests/devices_rls_test.mjs` | 11 個案例：只讀自己的裝置、不能直接綁定、heartbeat（service role）照常更新、anon 讀不到；另有一個在「不套這支」的版本證明洞存在。stubs 末段重建了正式庫原本的兩張表與寬鬆政策。`npm run test:devices` |
 | `migrations/20261101130000_daily_mission_plans.sql` | 每日任務 AI 版的表 `daily_mission_plans`（一人一天一列：`status` pending／done／failed、`payload`＝Claude 寫好的文字）。開 RLS、不給任何政策、收回 anon 與 authenticated 的權限，只有 service role 讀寫。**還沒套用**，要先問 user |
 | `functions/daily-missions/` | Edge Function，用 Claude Haiku 5.5 為每日任務寫一句鼓勵話與每個任務的理由。`logic.ts`（純函式，不 import 任何東西：欄位驗證、prompt、輸出驗證、既有列的判斷）、`index.ts`（Deno，只做驗身分、讀列／搶位／接手、呼叫 Claude）、`logic.test.ts`（`npm run test:missions`）、`tests/daily_missions_db_test.mjs`（`npm run test:missions-db`）。**還沒部署**，App 端用開關 `AI_MISSIONS` 關著 |
+| `migrations/20261202120000_weekly_gait_summaries.sql` | 步態頁「AI 一句話週報」用的表 `weekly_gait_summaries`（一人一週一列：`status` pending／done／failed、`payload`＝通過安全檢查的一句話與三行白話）。做法同 `daily_mission_plans`：開 RLS、不給任何政策、收回 anon 與 authenticated 的權限，只有 service role 讀寫；搶位靠主鍵，一個人一週最多一次 Claude 對話。**還沒套用**，要先問 user |
+| `functions/weekly-gait-summary/` | Edge Function，用 Claude Haiku 5.5 為步態頁寫「這週走得比平常多」那一句話與點開看的三行白話。輸入只收三個狀態詞（走路量、步伐節奏、左右平衡）與六個指標的本週值／平常值、穿戴天數，沒有姓名、帳號、原始感測資料；給模型的只有三個狀態詞。`logic.ts`（純函式：欄位驗證、狀態詞與數字方向要對得上、規則、安全檢查、提示詞、既有列的判斷；移植自 iLink PoC 的 `rules.py`／`safety.py`／`prompts.py`，加上「不建議就醫、不出現跌」）、`index.ts`（Deno，只做驗身分、搶位、呼叫 Claude、不過就退回重寫一次、再不過回 `fallback: true`）、`logic.test.ts`（`npm run test:weekly-gait`）。**還沒部署**；App 端跟每日任務共用開關 `AI_MISSIONS` 與同一份電子同意 |
+| `migrations/20261202130000_ai_text_retention.sql` | AI 文字只留 12 個月：函式 `ai_text_cleanup()`（只給資料庫擁有者）每天用 pg_cron 刪掉 `daily_mission_plans` 與 `weekly_gait_summaries` 裡 `created_at` 早於 12 個月的列（台灣時間 04:10，工作名 `silversole-ai-text-cleanup`）。接在上面兩張表的 migration 後面。**還沒套用**，要先問 user |
 | `migrations/20261103120000_mp_rooms.sql` | 遊戲聯機底層（2026-11-03）：`mp_rooms`（兩人讀得到、不開放直接寫）、`mp_limits`（每人限流＋猜房號鎖定）、`mp_declines`（拒絕邀請的冷卻）；RPC `mp_create_room`／`mp_join_room`／`mp_invite`／`mp_my_invites`／`mp_accept_invite`／`mp_submit_move`／`mp_leave`；`realtime.messages` 的 RLS（只有房間兩人進得了 `room:<id>`）。要先套好好友那兩支。測試：`npm run test:mp`（PGlite，每個案例在交易裡跑完 rollback）、`npm run test:mp-concurrency`（真 PostgreSQL，多連線同時打）。**還沒套用到任何專案**，要先問 user。設計：總倉庫 `02_產品/鞋墊_SilverSole/_聯機設計_2026-11-03.md` |
 | `migrations/20261104180000_mp_presence.sql` | 好友在線上與拒絕通知（2026-11-04）：`mp_presence`（誰最近 90 秒內出現過，不開放直接讀寫）、RPC `mp_ping`（頁面開著每 60 秒打一次）、`mp_friends_online`（只回「是好友、沒封鎖、在線上」的人）；`mp_leave` 拒絕邀請時多推一個 `declined` 給房主（2 人房與多人房都推）；`mp_cleanup` 多刪一天沒動的在線紀錄。要先套好 mp_rooms、mp_seats。測試：`npm run test:mp-presence`（16 個案例）。**還沒套用到任何專案**，要先問 user |
 | `migrations/20261104120000_friend_farm.sql` | 好友農場（2026-11-04）：RPC `friend_farm`（只回對方農場畫面要的欄位：田、擺設、經驗、等級、稱號）、`friends_board`（好友＋我的等級排行）、`friend_water`（幫好友澆一塊乾田：每位好友每天 1 次、每人每天最多幫 5 位、最多被幫 5 次）、`friend_helps_claim`（被幫的人與幫人的人領記錄，由網頁套到自己的存檔）；表 `friend_helps`（記錄，也是每日次數的帳）、`friend_help_limits`（限流＋計數時鎖的那一列）。讀的是 `game_saves.data` 裡的 `silversole.farm`（存檔是本人寫的，每個欄位都檢查並夾住）。要先套好好友兩支與 `game_saves`。測試：`npm run test:friend-farm`（PGlite）、`npm run test:friend-farm-concurrency`（真 PostgreSQL）。**還沒套用到任何專案**，要先問 user。網頁端：laojie-world `games/world/friend_farm.js`（用既有的 `mpSession` 通道，App 不用改）。 |
@@ -176,3 +181,40 @@ supabase functions deploy delete-account --project-ref <ref>
   - 抽掉暱稱：`nickname = '銀足朋友'`、`nickname_removed = true`。
 - **換掉的舊照片**留在 Storage（好友已經讀不到），之後由後台清。
 - App 端的照片裁切：現在上傳的是 image_picker 縮到 512 以內的原格式照片，還沒裁成正方形（`profile_page.dart` 的 TODO）。
+
+## 銀足照護站（2026-12-02，**未套用**，要先問 user）
+
+長照機構照服員看住民每日走路彙總的第一版。App：`lib/core/care/`、`lib/shared/pages/care/`（「我的」頁隱藏入口，只有 `org_staff` 名單上的帳號看得到）。App 端開關：`--dart-define=CARE_BACKEND=supabase`（沒開時 release 版完全不顯示、不上傳；debug 版用假資料）。
+
+| 檔案 | 內容 |
+|---|---|
+| `migrations/20261202150000_care_station.sql` | 表 `org_staff`、`care_daily_stats`、`care_fall_events`（含 `handled_by`、`handled_at`）；`org_members` 多 `share_with_staff`、`share_consented_at`；RPC `care_set_share`、`care_my_shares`、`care_upload_daily`（住民端）、`am_i_staff`、`care_org_overview`、`care_member_week`、`care_fall_handle`（照服員端）；清理函式 `care_cleanup()`＋pg_cron（04:20，12 個月）。新表全部 RLS 全關、只走 security definer RPC，每支第一行 `friends_me()`／`friends_uid()` 限流 |
+| `tests/care_station_test.mjs` | 15 個案例（PGlite）：同意預設關、直接讀寫被擋、無同意不存、欄位範圍、同一天 upsert 不縮、跌倒去重與上限、非 staff／別機構 staff 被擋、撤銷同意或退出立刻看不到、處理人與時間、清理。`npm run test:care` |
+
+**部署步驟（每一步先問 user）：**
+
+1. 前提：好友兩支 migration（`20261019120000`、`20261026120000`）與 `20261202120000_weekly_gait_summaries.sql` 已在正式庫（本支用到 `orgs`、`org_members`、`friends_me()`、`friends_lock_user()`、`friends_today()`、`weekly_gait_summaries`）。
+2. 套用前比對：`select to_regclass('public.org_staff'), to_regclass('public.care_daily_stats'), to_regclass('public.care_fall_events');` 三個都要是 null；`select proname from pg_proc where proname like 'care\_%' or proname = 'am_i_staff';` 要沒有結果。
+3. 先在 Supabase 分支套用並跑 `npm run test:care`（本機 PGlite 通過；並發情境沒測，上傳先鎖「這個人」所以同人同時送會排隊）。
+4. 套正式庫；pg_cron 要已啟用（`ai_text_cleanup` 同款）。
+5. 新版 App 用 `CARE_BACKEND=supabase` 打包發版。
+
+**怎麼把某帳號設為某機構照服員**（在 SQL editor 以擁有者身分執行；機構要先存在於 `orgs`）：
+
+```sql
+-- 找機構與帳號
+select id, name, join_code from public.orgs where name like '%三峽%';
+select id, email from auth.users where email = 'caregiver@example.com';
+
+-- 加入名單（role：caregiver 或 manager，第一版看到的一樣）
+insert into public.org_staff (org_id, user_id, role)
+values ('<orgs.id>', '<auth.users.id>', 'caregiver')
+on conflict (org_id, user_id) do update set role = excluded.role;
+
+-- 移除
+delete from public.org_staff where org_id = '<orgs.id>' and user_id = '<auth.users.id>';
+```
+
+加入後該帳號重新開 App（或重新登入）「我的」頁就會出現「銀足照護站」。照服員看得到的人 = 在這個機構、而且在機構頁或加入時勾了分享的人。
+
+**第一版沒做：**推播給照服員（只有開著頁面時每分鐘更新）、照服員申請流程、manager 與 caregiver 的差別、一個住民對多個機構分別看到不同內容（旗標是各機構各自的，但上傳的彙總只有一份）。

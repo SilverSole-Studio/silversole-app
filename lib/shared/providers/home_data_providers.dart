@@ -12,7 +12,7 @@ import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/providers/mission_plan_provider.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
 import 'package:silversole/shared/providers/telemetry_process_providers/device_online_provider.dart';
-import 'package:silversole/shared/providers/telemetry_process_providers/live_telemetry_notifier.dart';
+import 'package:silversole/shared/providers/telemetry_process_providers/live_telemetry_ui_provider.dart';
 import 'package:silversole/shared/providers/telemetry_process_providers/telemetry_facade_provider.dart';
 
 /// What the "today" screens of every look show about the wearer's day. The
@@ -75,7 +75,7 @@ final soleStatusProvider = Provider<SoleStatus>((ref) {
       battery: BatteryDisplay.resolve(),
     );
   }
-  final telemetry = ref.watch(liveTelemetryProvider(device.identityKey));
+  final telemetry = ref.watch(liveTelemetryUiProvider(device.identityKey));
   final online = ref
       .watch(telemetryFacadeProvider)
       .checkDeviceOnline(telemetry.updatedAt);

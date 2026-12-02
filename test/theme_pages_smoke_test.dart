@@ -23,6 +23,7 @@ import 'package:silversole/shared/pages/theme_b/home_body_b.dart';
 import 'package:silversole/shared/pages/theme_c/home_body_c.dart';
 import 'package:silversole/shared/pages/theme_two/devices_page_t2.dart';
 import 'package:silversole/shared/pages/theme_two/home_body_t2.dart';
+import 'package:silversole/shared/providers/ai_missions_provider.dart';
 import 'package:silversole/shared/providers/auth_provider.dart';
 import 'package:silversole/shared/providers/firmware_check_provider.dart';
 import 'package:silversole/shared/providers/friends_provider.dart';
@@ -87,6 +88,8 @@ void main() {
           friendsRepositoryProvider.overrideWithValue(repo),
           authUserProvider.overrideWith(_SignedIn.new),
           settingsProvider.overrideWith(_Settings.new),
+          // The AI switch row in settings shows only in builds with AI on.
+          aiMissionsEnabledProvider.overrideWithValue(true),
           firmwareCheckProvider.overrideWith(
             (ref) async =>
                 const FirmwareCheck(FirmwareCheckStatus.notConnected),
@@ -168,6 +171,15 @@ void main() {
       // Light or dark comes with the look: no dark-mode switch any more.
       expect(find.text('深色模式'), findsNothing, reason: name);
       expect(find.text('切換主題'), findsOneWidget, reason: name);
+      // One AI switch, off until the wearer has agreed.
+      expect(find.text('AI 功能'), findsOneWidget, reason: name);
+      expect(
+        tester
+            .widget<Switch>(find.byKey(const Key('ai_features_switch')))
+            .value,
+        isFalse,
+        reason: name,
+      );
       expect(find.text('grandma.wang@example.com'), findsOneWidget);
 
       // Friends: the hub is a nested route.

@@ -134,26 +134,6 @@ GaitSnapshot realGaitSnapshot({
     fallCount: fallCount,
     fallTitleKey: _fallTitleKey,
     noteKey: _noteKey,
-    smallMultiplesTitleKey: 'gait_sect_weekly_metrics',
-    smallMultiples: scale != GaitScale.quarter
-        ? const []
-        : [
-            for (final line in [
-              _line('gait_metric_daily_steps', buckets, _dailySteps),
-              _line('gait_metric_cadence', buckets, (b) => b.total.cadence),
-              _line(
-                'gait_metric_stride_cv',
-                buckets,
-                (b) => _percent(meanDailyStrideCv(b.list)),
-              ),
-              _line(
-                'gait_metric_symmetry',
-                buckets,
-                (b) => _percent(b.total.symmetry),
-              ),
-            ])
-              ?line,
-          ],
   );
 }
 
@@ -205,30 +185,6 @@ _Bucket _bucket(
 
 /// Average daily steps over the days in [b] that have data.
 double? _dailySteps(_Bucket b) => b.days == 0 ? null : b.total.steps / b.days;
-
-double? _percent(double? fraction) {
-  final f = finiteOrNull(fraction);
-  return f == null ? null : f * 100;
-}
-
-/// A weekly line over the buckets that have data, or null with fewer than
-/// two points to draw.
-GaitTrendLine? _line(
-  String nameKey,
-  List<_Bucket> buckets,
-  double? Function(_Bucket b) valueOf,
-) {
-  final values = <double>[
-    for (final b in buckets)
-      if (b.days > 0) ?finiteOrNull(valueOf(b)),
-  ];
-  if (values.length < 2) return null;
-  return GaitTrendLine(
-    nameKey: nameKey,
-    values: values,
-    tone: GaitTone.neutral,
-  );
-}
 
 GaitMetric _metric(
   String nameKey,

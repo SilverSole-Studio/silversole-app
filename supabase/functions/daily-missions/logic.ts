@@ -54,6 +54,15 @@ export const BANNED_WORDS = [
   '改善',
 ] as const;
 
+/**
+ * 12/1 正式庫實測：Gemini 會自己寫「阿伯早安」「阿公阿嬤早安」「今天精神很好」。
+ * 沒有性別、年齡、身體狀態的資料，不准猜稱謂、不准描述精神或身體（課程開場也已改成不分年齡）。
+ */
+export const GUESS_WORDS = [
+  '阿公', '阿嬤', '阿媽', '阿伯', '阿姨', '阿桑', '阿姆', '伯伯', '叔叔', '爺爺', '奶奶',
+  '外公', '外婆', '先生', '小姐', '大哥', '大姐', '精神', '氣色', '體力', '天氣',
+] as const;
+
 // What the model is asked to stay under, and what is still accepted. The gap is
 // there because a model cannot count characters exactly: a line a few over is
 // better kept than thrown away for the fallback.
@@ -71,6 +80,40 @@ export const PENDING_STALE_MS = 60_000;
 
 const FOOT_CHECK_RATINGS = ['good', 'veryGood', 'excellent'] as const;
 const MOBILITY_GRADES = ['a', 'b', 'c', 'd', 'e'] as const;
+
+/**
+ * App 的 FocusArea（lib/core/coach/focus_area.dart）。App 只送這幾個名字，
+ * 其他的整個請求不收。順序不代表什麼，App 送來的順序才是迫切的順序。
+ */
+export const FOCUS_AREAS = [
+  'walkMore',
+  'rhythm',
+  'leftRight',
+  'steadiness',
+  'rearfootHeavy',
+] as const;
+export type FocusAreaName = (typeof FOCUS_AREAS)[number];
+
+/** 最多收幾個 focus。 */
+export const MAX_FOCUS = 3;
+
+/** 每個 focus 在提示詞裡的說法，跟 App 的 strings.csv 同一套。 */
+export const FOCUS_NAMES: Record<FocusAreaName, string> = {
+  walkMore: '多走一點',
+  rhythm: '練穩定的節奏',
+  leftRight: '練左右平均',
+  steadiness: '練站穩',
+  rearfootHeavy: '練前腳掌出力',
+};
+
+/** 對應的遊戲（跟 App 的 training_map.dart 同一份，最適合的在前）。 */
+export const FOCUS_GAMES: Record<FocusAreaName, readonly MissionId[]> = {
+  walkMore: ['walkgroup'],
+  rhythm: ['rhythm', 'bike'],
+  leftRight: ['canoe', 'fish', 'ski'],
+  steadiness: ['ski', 'canoe', 'hop'],
+  rearfootHeavy: ['hop', 'walkgroup'],
+};
 
 const SLUG_PATTERN = /^[a-z0-9_-]{1,32}$/;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -92,6 +135,7 @@ export type MissionStats = {
   foot_check_days_ago: number | null;
   foot_check_rating: (typeof FOOT_CHECK_RATINGS)[number] | null;
   gait?: GaitStats;
+  focus?: FocusAreaName[];
 };
 export type ValidInput = { day: string; stats: MissionStats };
 export type InputResult =
@@ -242,6 +286,18 @@ export function validateInput(body: unknown, now: Date = new Date()): InputResul
     stats.gait = gait;
   }
 
+  // focus (optional): at most MAX_FOCUS known names, no repeats.
+  if (s.focus !== undefined && s.focus !== null) {
+    if (!Array.isArray(s.focus) || s.focus.length > MAX_FOCUS) return fail('focus');
+    const focus: FocusAreaName[] = [];
+    for (const f of s.focus) {
+      const name = FOCUS_AREAS.find((x) => x === f);
+      if (name === undefined || focus.includes(name)) return fail('focus');
+      focus.push(name);
+    }
+    if (focus.length > 0) stats.focus = focus;
+  }
+
   return { ok: true, value: { day, stats } };
 }
 
@@ -258,6 +314,8 @@ export const SYSTEM_PROMPT = [
   '規則：',
   '- 用臺灣的繁體中文，對長輩說話，語氣溫暖、簡短，像鄰居聊天，不說教。',
   '- 只拿使用者自己的紀錄跟自己比，不跟別人比。',
+  '- 沒有性別、年齡的資料：不要用任何稱謂（阿公、阿嬤、阿伯、阿姨、爺爺、奶奶、先生、小姐等），要稱呼就用「您」，也可以不稱呼。',
+  '- 不要描述使用者的精神、氣色、身體或體力，也不要提天氣，資料裡沒有這些。',
   '- 不給任何醫療或健康判斷，也不評論數字的好壞或健檢結果。',
   `- 不要出現這幾個詞：${BANNED_WORDS.map((w) => `「${w}」`).join('')}。`,
   `- greeting 最多 ${GREETING_ASK_CHARS} 個字，每個 reason 最多 ${REASON_ASK_CHARS} 個字。`,
@@ -338,6 +396,13 @@ export function buildPrompt(
     }
     if (parts.length > 0) lines.push(`- 昨天的步態紀錄：${parts.join('、')}`);
   }
+  if (stats.focus && stats.focus.length > 0) {
+    const parts = stats.focus.map((f) => {
+      const games = FOCUS_GAMES[f].map((id) => MISSION_NAMES[id]).join('、');
+      return `${FOCUS_NAMES[f]}（可以排：${games}）`;
+    });
+    lines.push(`- 這位長輩最近可以多練：${parts.join('；')}`);
+  }
   lines.push('');
   lines.push('任務清單（id：名稱）：');
   for (const id of MISSION_IDS) lines.push(`- ${id}：${MISSION_NAMES[id]}`);
@@ -358,7 +423,7 @@ function charCount(s: string): number {
 }
 
 function hasBanned(s: string): boolean {
-  return BANNED_WORDS.some((w) => s.includes(w));
+  return BANNED_WORDS.some((w) => s.includes(w)) || GUESS_WORDS.some((w) => s.includes(w));
 }
 
 /** 模型的輸出合格才回傳（已去頭尾空白），否則 null。 */

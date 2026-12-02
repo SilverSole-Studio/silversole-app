@@ -14,6 +14,7 @@ import 'package:silversole/shared/pages/daily_missions_bottom_modal.dart';
 import 'package:silversole/shared/providers/game_activity_provider.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/providers/mission_plan_provider.dart';
+import 'package:silversole/shared/providers/reminder_provider.dart';
 import 'helpers/translations.dart';
 
 void main() {
@@ -87,6 +88,17 @@ void main() {
     }
 
     await openSheet();
+
+    // The first time, the sheet asks about the daily reminder. "No thanks" is
+    // remembered and never asked again; nothing is asked of the phone.
+    expect(find.byKey(const Key('reminder_ask_dialog')), findsOneWidget);
+    expect(find.text('Remind you every morning?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('reminder_ask_no')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reminder_ask_dialog')), findsNothing);
+    final reminder = container.read(reminderSettingsProvider).requireValue;
+    expect(reminder.asked, isTrue);
+    expect(reminder.enabled, isFalse);
 
     // Never checked, nothing played: three missions, the foot check first.
     final plan = container.read(todayMissionPlanProvider).requireValue;
@@ -168,6 +180,7 @@ void main() {
     router.pop();
     await tester.pumpAndSettle();
     await openSheet();
+    expect(find.byKey(const Key('reminder_ask_dialog')), findsNothing);
     expect(
       container.read(todayMissionPlanProvider).requireValue.items,
       plan.items,
