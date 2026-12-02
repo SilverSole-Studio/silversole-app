@@ -65,7 +65,12 @@ import type { WeeklyOutput } from './logic.ts';
 const MODEL = 'claude-haiku-5-5';
 const GEMINI_MODEL = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
 const TIMEOUT_MS = 8000;
-const DAILY_CAP = 5000;
+// 2026-12-02 user「每天打 api 的次數要鎖定起來」：全站每天最多寫幾份（新的＋重寫都算；每份最多 2 次模型呼叫），
+// 預設 500＝最多約 1,000 次呼叫，壓在 Gemini 免費版每日請求額度以內。可用 secret AI_DAILY_CAP 調整（只能調低到 1 以上）。
+const DAILY_CAP = (() => {
+  const n = Number(Deno.env.get('AI_DAILY_CAP'));
+  return Number.isInteger(n) && n >= 1 && n <= 5000 ? n : 500;
+})();
 const TABLE = 'weekly_gait_summaries';
 
 // The answer is checked again by checkOutput, so the schema only gives it a shape.
@@ -87,6 +92,23 @@ function fallback(reason: string): Response {
 
 function ok(output: WeeklyOutput): Response {
   return json({ fallback: false, headline: output.headline, lines: output.lines }, 200);
+}
+
+/**
+ * 全站今天寫了幾份：新列與重寫都會把 created_at 設成現在，所以「created_at 是今天」的列數＝今天寫過的份數
+ * （同一人一天最多一份，見 daily_limit）。true＝到上限、false＝還可以、null＝查不到（當作不能寫）。
+ */
+// deno-lint-ignore no-explicit-any
+async function siteCapReached(admin: any): Promise<boolean | null> {
+  const { count, error } = await admin
+    .from(TABLE)
+    .select('user_id', { count: 'exact', head: true })
+    .gte('created_at', startOfUtcDay());
+  if (error) {
+    console.error(`weekly-gait-summary: cap check failed: ${error.code ?? 'error'}`);
+    return null;
+  }
+  return (count ?? 0) >= DAILY_CAP;
 }
 
 /** Midnight UTC today, as an ISO string. */
@@ -181,6 +203,11 @@ async function handle(req: Request): Promise<Response> {
     if (verdict.kind === 'failed') return fallback('failed');
     if (verdict.kind === 'busy') return fallback('busy');
     if (verdict.kind === 'changed') {
+      // 每人每天最多寫一次：今天已經寫過（created_at 是今天），狀態再變也等明天，先回備援。
+      if (Date.parse(String(row.created_at)) >= Date.parse(startOfUtcDay())) return fallback('daily_limit');
+      // 重寫也算進全站上限。
+      const capped = await siteCapReached(admin);
+      if (capped !== false) return fallback(capped === null ? 'error' : 'daily_cap');
       // 狀態變了：把 done 的列搶回 pending 再重寫（條件式 update，並發只有一個搶得到）。
       const { data: retaken, error: retakeError } = await admin
         .from(TABLE)
@@ -214,15 +241,8 @@ async function handle(req: Request): Promise<Response> {
     }
   } else {
     // 6. No row yet: the site-wide cap, then the claim.
-    const { count, error: countError } = await admin
-      .from(TABLE)
-      .select('user_id', { count: 'exact', head: true })
-      .gte('created_at', startOfUtcDay());
-    if (countError) {
-      console.error(`weekly-gait-summary: cap check failed: ${countError.code ?? 'error'}`);
-      return fallback('error');
-    }
-    if ((count ?? 0) >= DAILY_CAP) return fallback('daily_cap');
+    const capped = await siteCapReached(admin);
+    if (capped !== false) return fallback(capped === null ? 'error' : 'daily_cap');
 
     const { data: claimed, error: claimError } = await admin
       .from(TABLE)
