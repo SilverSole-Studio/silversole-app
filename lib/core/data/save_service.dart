@@ -36,7 +36,11 @@ enum LocalSavableKey {
   // 體適能：出生年、性別（選填，只存在這支手機）與小測驗結果。
   profileBirthYear('profile_birth_year'),
   profileSex('profile_sex'),
-  fitnessResults('fitness_results');
+  fitnessResults('fitness_results'),
+  // Per-wearer percentile estimator and personalised activity head (lib/core/
+  // personal/); on the phone only, never uploaded.
+  personalNorm('personal_norm'),
+  personalHead('personal_head');
 
   const LocalSavableKey(this.value);
 
