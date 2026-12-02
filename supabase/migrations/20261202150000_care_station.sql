@@ -2,7 +2,7 @@
 --
 -- 「銀足照護站」第一版（2026-12-02）：長照機構的照服員看住民的每日走路彙總。
 --
--- *** 狀態：草稿，未套用到任何 Supabase 專案。套正式庫前要先問 user。 ***
+-- *** 狀態：2026-12-02 已套用東京正式庫（user 同意；MCP apply_migration 名稱 care_station）。 ***
 -- 接在 20261019120000_friends.sql、20261026120000_friends_rpc_abuse.sql（orgs、org_members、
 -- friends_me、friends_uid、friends_lock_user、friends_today）與 20261202120000_weekly_gait_summaries.sql
 -- （AI 週報那一句）後面。
