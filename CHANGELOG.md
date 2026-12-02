@@ -25,6 +25,11 @@ Updates:
 - 遊戲裡按返回鍵：先暫停，再按一次回到車庫或小鎮，不會再跳到別的頁面。
 - 在小鎮裡做農事時按返回鍵，只會關掉農事畫面。
 - 步態分析（測試中）：穿著鞋墊走路，會累積全天的步態資料。
+- AI 教練每日任務：每天依你的狀況排好今天要做的運動，到時間會提醒你。
+- AI 週報：每週整理一次你的步數、運動和進步的地方。
+- 更省電：遊戲和小鎮沒在動的時候少耗電，切到別的頁面會暫停畫面。
+- 健康站校正鞋墊：校正一次會記住 7 天，玩遊戲時直接用，不用每次重新站好。
+- 加入機構時，可以選擇把健康資料分享給機構的照服員，隨時可以關掉。
 
 Updates:
 
@@ -33,6 +38,11 @@ Updates:
 - Back button in games: the first press pauses, the second takes you back to the garage or town instead of an unrelated page.
 - Back button during a farm chore in the town now just closes the chore.
 - Gait analysis (beta): walking with the insoles builds up all-day gait data.
+- AI coach daily missions: a daily exercise plan based on how you're doing, with a reminder when it's time.
+- AI weekly report: a weekly summary of your steps, workouts and progress.
+- Better battery life: games and the town use less power when idle and pause when you switch pages.
+- Insole calibration at the health station: calibrate once and it's remembered for 7 days, so games start right away.
+- When joining an organization, you can choose to share your health data with its caregivers, and turn it off anytime.
 
 ## v1.13.6
 
