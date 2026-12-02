@@ -11,6 +11,7 @@ import 'package:silversole/shared/providers/home_data_providers.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 import 'package:silversole/shared/widgets/foot_health_check_card.dart'
     show lastFootCheckDate;
 import 'package:silversole/shared/widgets/home_hello.dart';
@@ -318,9 +319,17 @@ class _MissionRow extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'today_mission'.tr(),
-                    style: context.textTheme.titleMedium,
+                  Row(
+                    spacing: AppSpacing.sm,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'today_mission'.tr(),
+                          style: context.textTheme.titleMedium,
+                        ),
+                      ),
+                      const EarlyAccessTag(),
+                    ],
                   ),
                   Text(
                     left == null

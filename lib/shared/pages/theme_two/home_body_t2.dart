@@ -9,6 +9,7 @@ import 'package:silversole/shared/providers/home_data_providers.dart';
 import 'package:silversole/shared/providers/home_tab_provider.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 import 'package:silversole/shared/widgets/home_hello.dart' show greetingName;
 import 'package:silversole/shared/widgets/foot_health_check_card.dart'
     show lastFootCheckDate;
@@ -466,10 +467,16 @@ class _SectionTitle extends StatelessWidget {
         children: [
           TownIcon(icon, size: 28),
           const SizedBox(width: 8),
-          Text(
-            textKey.tr(),
-            style: context.textTheme.headlineMedium?.copyWith(fontSize: 22),
+          Flexible(
+            child: Text(
+              textKey.tr(),
+              style: context.textTheme.headlineMedium?.copyWith(fontSize: 22),
+            ),
           ),
+          if (textKey == 'today_mission') ...[
+            const SizedBox(width: 10),
+            const EarlyAccessTag(),
+          ],
         ],
       ),
     );

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 
 /// The small card on the report tab that opens 問銀足 (`/ask`). One widget for
 /// every look: [AppCard] draws itself per theme, and it is the quiet weight so
@@ -19,12 +20,27 @@ class AskEntryCard extends StatelessWidget {
     child: Row(
       spacing: AppSpacing.md,
       children: [
-        Icon(LucideIcons.messageCircleQuestionMark, size: 28, color: context.accent),
+        Icon(
+          LucideIcons.messageCircleQuestionMark,
+          size: 28,
+          color: context.accent,
+        ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('ask_title'.tr(), style: context.textTheme.titleMedium),
+              Row(
+                spacing: AppSpacing.sm,
+                children: [
+                  Flexible(
+                    child: Text(
+                      'ask_title'.tr(),
+                      style: context.textTheme.titleMedium,
+                    ),
+                  ),
+                  const EarlyAccessTag(),
+                ],
+              ),
               Text(
                 'ask_entry_sub'.tr(),
                 style: context.textTheme.bodyMedium?.copyWith(

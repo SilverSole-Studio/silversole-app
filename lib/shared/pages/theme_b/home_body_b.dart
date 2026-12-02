@@ -12,6 +12,7 @@ import 'package:silversole/shared/providers/home_data_providers.dart';
 import 'package:silversole/shared/providers/home_tab_provider.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 import 'package:silversole/shared/widgets/foot_health_check_card.dart'
     show lastFootCheckDate;
 import 'package:silversole/shared/widgets/home_hello.dart';
@@ -390,9 +391,19 @@ class _SectionHead extends ConsumerWidget {
         textBaseline: TextBaseline.alphabetic,
         children: [
           Expanded(
-            child: Text(
-              'today_mission'.tr(),
-              style: context.textTheme.headlineMedium?.copyWith(fontSize: 22),
+            child: Row(
+              spacing: 10,
+              children: [
+                Flexible(
+                  child: Text(
+                    'today_mission'.tr(),
+                    style: context.textTheme.headlineMedium?.copyWith(
+                      fontSize: 22,
+                    ),
+                  ),
+                ),
+                const EarlyAccessTag(),
+              ],
             ),
           ),
           if (lines != null) ...[

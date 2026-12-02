@@ -11,6 +11,7 @@ import 'package:silversole/shared/pages/daily_missions_bottom_modal.dart';
 import 'package:silversole/shared/providers/home_data_providers.dart';
 import 'package:silversole/shared/providers/home_tab_provider.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 import 'package:silversole/shared/widgets/foot_health_check_card.dart'
     show lastFootCheckDate;
 import 'package:silversole/shared/widgets/home_hello.dart';
@@ -656,15 +657,19 @@ class _TodoPage extends ConsumerWidget {
                 'today_mission'.tr(),
                 style: context.textTheme.displaySmall?.copyWith(fontSize: 24),
               ),
+              const SizedBox(width: 8),
+              const EarlyAccessTag(),
               const SizedBox(width: 10),
-              Text(
-                lines == null
-                    ? 'missions_loading'.tr()
-                    : 'missions_done_count'.tr(
-                        args: ['$done', '${lines.length}'],
-                      ),
-                style: context.textTheme.bodyLarge?.copyWith(
-                  color: AppPaletteC.muted,
+              Flexible(
+                child: Text(
+                  lines == null
+                      ? 'missions_loading'.tr()
+                      : 'missions_done_count'.tr(
+                          args: ['$done', '${lines.length}'],
+                        ),
+                  style: context.textTheme.bodyLarge?.copyWith(
+                    color: AppPaletteC.muted,
+                  ),
                 ),
               ),
             ],

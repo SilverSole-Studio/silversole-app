@@ -9,6 +9,7 @@ import 'package:silversole/shared/models/mobility_card.dart';
 import 'package:silversole/shared/pages/ai_consent_page.dart';
 import 'package:silversole/shared/providers/ai_missions_provider.dart';
 import 'package:silversole/shared/providers/weekly_summary_provider.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 
 /// The app's own one-line summary of the week, used whenever the AI has not
 /// written one: no consent, no connection, the server declined, or the switch
@@ -126,6 +127,7 @@ class _AiWeeklyCardBodyState extends ConsumerState<AiWeeklyCardBody> {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: AppSpacing.sm,
       children: [
+        const EarlyAccessTag(),
         Text(
           sentence,
           key: AiWeeklyCardBody.sentenceKey,

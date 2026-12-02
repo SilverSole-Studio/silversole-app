@@ -4,6 +4,7 @@ import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/models/gait_analysis_data.dart';
 import 'package:silversole/shared/models/mobility_card.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
 import 'package:silversole/shared/widgets/gait/gait_charts.dart';
 import 'package:silversole/shared/widgets/gait/gait_topic_sheet.dart';
@@ -140,11 +141,18 @@ class _SampleBanner extends StatelessWidget {
           Icon(Icons.info_outline, color: context.mascot.flame),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              (beta ? 'gait_beta_banner' : 'gait_sample_banner').tr(),
-              style: context.textTheme.titleSmall?.copyWith(
-                color: context.mascot.ink,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                if (beta) const EarlyAccessTag(),
+                Text(
+                  (beta ? 'gait_beta_banner' : 'gait_sample_banner').tr(),
+                  style: context.textTheme.titleSmall?.copyWith(
+                    color: context.mascot.ink,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
