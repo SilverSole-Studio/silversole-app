@@ -181,3 +181,40 @@ supabase functions deploy delete-account --project-ref <ref>
   - 抽掉暱稱：`nickname = '銀足朋友'`、`nickname_removed = true`。
 - **換掉的舊照片**留在 Storage（好友已經讀不到），之後由後台清。
 - App 端的照片裁切：現在上傳的是 image_picker 縮到 512 以內的原格式照片，還沒裁成正方形（`profile_page.dart` 的 TODO）。
+
+## 銀足照護站（2026-12-02，**未套用**，要先問 user）
+
+長照機構照服員看住民每日走路彙總的第一版。App：`lib/core/care/`、`lib/shared/pages/care/`（「我的」頁隱藏入口，只有 `org_staff` 名單上的帳號看得到）。App 端開關：`--dart-define=CARE_BACKEND=supabase`（沒開時 release 版完全不顯示、不上傳；debug 版用假資料）。
+
+| 檔案 | 內容 |
+|---|---|
+| `migrations/20261202150000_care_station.sql` | 表 `org_staff`、`care_daily_stats`、`care_fall_events`（含 `handled_by`、`handled_at`）；`org_members` 多 `share_with_staff`、`share_consented_at`；RPC `care_set_share`、`care_my_shares`、`care_upload_daily`（住民端）、`am_i_staff`、`care_org_overview`、`care_member_week`、`care_fall_handle`（照服員端）；清理函式 `care_cleanup()`＋pg_cron（04:20，12 個月）。新表全部 RLS 全關、只走 security definer RPC，每支第一行 `friends_me()`／`friends_uid()` 限流 |
+| `tests/care_station_test.mjs` | 15 個案例（PGlite）：同意預設關、直接讀寫被擋、無同意不存、欄位範圍、同一天 upsert 不縮、跌倒去重與上限、非 staff／別機構 staff 被擋、撤銷同意或退出立刻看不到、處理人與時間、清理。`npm run test:care` |
+
+**部署步驟（每一步先問 user）：**
+
+1. 前提：好友兩支 migration（`20261019120000`、`20261026120000`）與 `20261202120000_weekly_gait_summaries.sql` 已在正式庫（本支用到 `orgs`、`org_members`、`friends_me()`、`friends_lock_user()`、`friends_today()`、`weekly_gait_summaries`）。
+2. 套用前比對：`select to_regclass('public.org_staff'), to_regclass('public.care_daily_stats'), to_regclass('public.care_fall_events');` 三個都要是 null；`select proname from pg_proc where proname like 'care\_%' or proname = 'am_i_staff';` 要沒有結果。
+3. 先在 Supabase 分支套用並跑 `npm run test:care`（本機 PGlite 通過；並發情境沒測，上傳先鎖「這個人」所以同人同時送會排隊）。
+4. 套正式庫；pg_cron 要已啟用（`ai_text_cleanup` 同款）。
+5. 新版 App 用 `CARE_BACKEND=supabase` 打包發版。
+
+**怎麼把某帳號設為某機構照服員**（在 SQL editor 以擁有者身分執行；機構要先存在於 `orgs`）：
+
+```sql
+-- 找機構與帳號
+select id, name, join_code from public.orgs where name like '%三峽%';
+select id, email from auth.users where email = 'caregiver@example.com';
+
+-- 加入名單（role：caregiver 或 manager，第一版看到的一樣）
+insert into public.org_staff (org_id, user_id, role)
+values ('<orgs.id>', '<auth.users.id>', 'caregiver')
+on conflict (org_id, user_id) do update set role = excluded.role;
+
+-- 移除
+delete from public.org_staff where org_id = '<orgs.id>' and user_id = '<auth.users.id>';
+```
+
+加入後該帳號重新開 App（或重新登入）「我的」頁就會出現「銀足照護站」。照服員看得到的人 = 在這個機構、而且在機構頁或加入時勾了分享的人。
+
+**第一版沒做：**推播給照服員（只有開著頁面時每分鐘更新）、照服員申請流程、manager 與 caregiver 的差別、一個住民對多個機構分別看到不同內容（旗標是各機構各自的，但上傳的彙總只有一份）。

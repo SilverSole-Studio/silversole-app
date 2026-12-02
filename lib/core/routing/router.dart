@@ -14,6 +14,7 @@ import 'package:silversole/shared/pages/foot_check_session_page.dart';
 import 'package:silversole/core/fitness/fitness_types.dart';
 import 'package:silversole/shared/pages/fitness/fitness_hub_page.dart';
 import 'package:silversole/shared/pages/fitness/fitness_test_page.dart';
+import 'package:silversole/shared/pages/care/care_routes.dart';
 import 'package:silversole/shared/pages/friends/friends_routes.dart';
 import 'package:silversole/shared/pages/friends/nickname_setup_page.dart';
 import 'package:silversole/shared/pages/firmware_update_page.dart';
@@ -95,6 +96,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const ActiveAgingPage(),
       ),
       friendsRoute(enabled: friendsOn),
+      careRoute(),
       shareLinkRoute(enabled: friendsOn),
       GoRoute(
         path: '/game-webview',

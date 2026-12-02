@@ -7,7 +7,9 @@ import 'package:silversole/core/friends/friend_rules.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/pages/friends/enter_code_page.dart';
+import 'package:silversole/shared/providers/care_providers.dart';
 import 'package:silversole/shared/providers/friends_provider.dart';
+import 'package:silversole/shared/widgets/care/care_share_widgets.dart';
 import 'package:silversole/shared/widgets/friends/friend_widgets.dart';
 import 'package:silversole/shared/widgets/friends/friend_safety.dart';
 
@@ -132,6 +134,10 @@ class OrgMembersPage extends ConsumerWidget {
               AppSpacing.xxl,
             ),
             children: [
+              if (ref.watch(careEnabledProvider)) ...[
+                CareShareSwitch(orgId: org.id),
+                const SizedBox(height: AppSpacing.base),
+              ],
               FriendText('friends_org_members_hint'.tr()),
               const SizedBox(height: AppSpacing.md),
               if (list.isEmpty)

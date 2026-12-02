@@ -7,6 +7,7 @@ import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/system_font_scale.dart';
 import 'package:silversole/shared/pages/foot_side_calibration_modal.dart';
 import 'package:silversole/shared/providers/ble_foreground_controller.dart';
+import 'package:silversole/shared/providers/care_providers.dart';
 import 'package:silversole/shared/providers/gait_providers.dart';
 import 'package:silversole/shared/providers/reminder_provider.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
@@ -31,6 +32,9 @@ class App extends ConsumerWidget {
     // must not start only when the gait tab is first opened.
     ref.watch(gaitTrackingProvider);
     ref.watch(fallCountSinceOpenProvider);
+    // Sends today's totals to the caregivers of an org, only where the
+    // wearer switched sharing on.
+    ref.watch(careUploadProvider);
     // Keeps the daily reminder scheduled (local, nothing leaves the phone).
     ref.watch(reminderSyncProvider);
 

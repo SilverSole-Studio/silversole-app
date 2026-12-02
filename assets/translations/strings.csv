@@ -1031,3 +1031,54 @@ push_body_left_right,Your left and right feet were a bit uneven this week. Try a
 push_body_steadiness,You were a bit less steady this week. Try a round,這週站得比較不穩，玩一局練練看
 push_body_rearfoot_heavy,Your last foot check put a bit more weight on the heel. Try a round,最近一次健檢腳跟吃力多一點，玩一局練練看
 mission_why_tooltip,Why this one,為什麼排這個
+care_title,Care Station,銀足照護站
+care_org_line,{} · {} residents,{}・{} 位長輩
+care_tab_live,Live,即時
+care_tab_week,This week,本週交班
+care_fall_title,Possible fall,可能跌倒
+care_fall_body,{} may have fallen. Please go and check.,{}偵測到可能跌倒，請前往確認。
+care_fall_done,I went to check,已前往處理
+care_walking_now,{} walking now,現在 {} 位在走動
+care_refresh_every,Updates every minute,每 1 分鐘更新
+care_status_fall,Possible fall - to check,可能跌倒，待確認
+care_status_walking,Walking,行走中
+care_status_idle,Not walking,沒在走
+care_last_sync,Last sync {},最後同步 {}
+care_ago_now,just now,剛剛
+care_ago_min,{} min ago,{} 分鐘前
+care_ago_hour,{} h ago,{} 小時前
+care_ago_day,{} d ago,{} 天前
+care_ago_never,not yet,還沒同步
+care_today_minutes,Walking today (min),今天走動（分）
+care_week_hint,Who to look at first today · by change,今天先關注誰・依變化排序
+care_tag_many,Several worse,多項變差
+care_tag_some,Some change,有變化
+care_tag_steady,Steady,穩定
+care_item_steps,Daily steps,每天步數
+care_item_minutes,Walking time,走動時間
+care_item_rhythm,Rhythm,節奏
+care_item_balance,Left-right balance,左右平衡
+care_chip_percent,{} ↓{}%,{} ↓{}%
+care_chip_worse,{} worse,{} 變差
+care_weeks,{} weeks so far,已 {} 週
+care_empty,No one is sharing yet,還沒有長輩分享走路紀錄
+care_empty_hint,Residents turn sharing on when they join the centre.,長輩加入機構時勾選分享，這裡才看得到。
+care_error,Cannot load right now. Please try again later.,現在讀不到資料，請稍後再試。
+care_ai_title,This week in one line,這週一句話
+care_detail_14,Walking minutes in the last 14 days,近 14 天走動分鐘
+care_detail_states,This week compared with usual,這週跟平常比
+care_state_better,Better than usual,比平常好
+care_state_same,About the same,差不多
+care_state_worse,Worse than usual,比平常差
+care_state_one_foot,One sole only,只有單腳
+care_state_pending,Still gathering data,還在累積資料
+care_share_title,Share my walking record with this centre's caregivers,分享我的走路紀錄給這個機構的照服員
+care_share_hint,You can stop any time on the centre page.,可以隨時在機構頁取消。
+care_share_switch,Share with caregivers,分享給照服員
+care_share_on,Sharing is on,目前有分享
+care_share_off,Not sharing,目前不分享
+care_share_failed,Could not save this choice. Please try again on the centre page.,這個選擇沒有存成功，請到機構頁再試一次。
+care_privacy_what,What is shared: daily steps and walking minutes and three status words and the time of a possible fall. No raw sensor data.,分享什麼：每天的步數、走動分鐘、三個狀態詞，和可能跌倒的時間。不含原始感測資料。
+care_privacy_who,Who sees it: only the caregivers of this centre.,誰看得到：只有這個機構的照服員。
+care_privacy_stop,How to stop: turn this switch off or leave the centre. They stop seeing it at once.,怎麼取消：關掉這個開關，或退出機構。照服員馬上就看不到。
+care_privacy_keep,Kept for 12 months on our server and then deleted.,保存：存在本公司伺服器 12 個月，之後刪除。

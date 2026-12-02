@@ -134,6 +134,7 @@ The following is kept on your device only and is never uploaded automatically:
 | Measurement and activity records | 12 months |
 | Location records | 3 months |
 | AI-written text (weekly sentence) | 12 months |
+| Daily walking totals and possible-fall times shared with a care centre's caregivers (only if you tick sharing) | 12 months |
 
 Once the retention period expires, the purpose of collection ceases, or you exercise your right to erasure, we delete, destroy, or anonymize your personal data, unless retention is required by law.
 
@@ -164,6 +165,16 @@ The App asks an AI to help write text in one place: the one-line weekly summary 
 - **Retention**: we keep only the text the AI wrote that passed our content checks (for 12 months), not the numbers that were sent.
 - **Purpose limit**: used only to write the text in that one place. The text compares you with your own usual and is for health promotion and exercise participation, not for medical use.
 - **If you do not agree or turn it off**: everything else works as usual and the gait page shows a fixed sentence. You can turn it off any time under Settings › AI features, after which no data is sent.
+
+### Sharing with a care centre's caregivers (optional)
+
+When you join a care centre or community site you can tick "Share my walking record with this centre's caregivers". It is **off by default** and you can turn it off at any time on that centre's page. A family member acting for you uses the same steps.
+
+- **What is shared**: daily steps, minutes of walking, three status words (steps, walking rhythm and left-right balance compared with your own usual), the last sync time, and the time of a possible fall as judged by the app. While the app is in use it sends today's totals about every 15 minutes. **Not** shared: raw sensor data, location, your name; caregivers see the nickname you chose in the friends feature. A possible fall is only a prompt for a caregiver to go and check, not a medical judgement.
+- **Who can see it**: only the caregivers on that centre's list, and only people who ticked sharing and are still in that centre. Caregivers of other centres, and anyone outside the company, cannot.
+- **How to stop**: turn sharing off on the centre's page, or leave the centre. Caregivers stop seeing you at once; totals already uploaded are deleted after the retention period below.
+- **Retention**: 12 months on our server, then deleted automatically. Deleted with your account.
+- **If you do not agree**: everything else works as usual and the app uploads none of this.
 
 ### Notifications
 

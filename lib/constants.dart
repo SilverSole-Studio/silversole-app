@@ -95,6 +95,16 @@ abstract class Constants {
   );
   static const bool activeAgingOnSupabase = activeAgingBackend == 'supabase';
 
+  /// Whether the 銀足照護站 (caregivers of a care organisation see the daily
+  /// walking totals of residents who agreed) talks to the server. Off until
+  /// `supabase/migrations/20261202150000_care_station.sql` is applied; off
+  /// means nobody is a caregiver and nothing is ever uploaded (debug builds
+  /// use in-memory demo data, see `careEnabledProvider`).
+  ///
+  ///     flutter run --dart-define=CARE_BACKEND=supabase
+  static const String careBackend = String.fromEnvironment('CARE_BACKEND');
+  static const bool careOnSupabase = careBackend == 'supabase';
+
   /// Whether the gait tab shows the wearer's own figures instead of the
   /// sample page. On in release builds since 2026-11-17 (the product owner's
   /// call, before the calibration in
