@@ -65,6 +65,8 @@ create table public.care_daily_stats (
   steps_state text not null check (steps_state in ('better', 'same', 'worse', 'pending', 'one_foot')),
   last_sync_at timestamptz not null default now(),
   falls integer not null default 0 check (falls between 0 and 20),
+  -- 走動分鐘上一次「變多」的時間：App 用它判斷「現在在走動」（最近一次上傳比前一次多）。
+  active_increased_at timestamptz,
   created_at timestamptz not null default now(),
   primary key (user_id, day)
 );
@@ -75,8 +77,12 @@ create index care_daily_stats_created_idx on public.care_daily_stats (created_at
 create table public.care_fall_events (
   user_id uuid not null references auth.users (id) on delete cascade,
   at timestamptz not null,
+  -- 照服員按「已前往處理」：誰、何時。處理後首頁的紅色卡片收起（資料仍保留 12 個月）。
+  handled_by uuid references auth.users (id) on delete set null,
+  handled_at timestamptz,
   created_at timestamptz not null default now(),
-  primary key (user_id, at)
+  primary key (user_id, at),
+  check ((handled_by is null) or (handled_at is not null))
 );
 create index care_fall_events_created_idx on public.care_fall_events (created_at);
 
@@ -256,12 +262,18 @@ begin
     and (e.at at time zone 'Asia/Taipei')::date = p_day;
 
   insert into public.care_daily_stats as d
-    (user_id, day, steps, active_minutes, rhythm, balance, steps_state, last_sync_at, falls)
+    (user_id, day, steps, active_minutes, rhythm, balance, steps_state, last_sync_at, falls,
+     active_increased_at)
   values
-    (v_me, p_day, p_steps, p_active_minutes, p_rhythm, p_balance, p_steps_state, now(), v_falls)
+    (v_me, p_day, p_steps, p_active_minutes, p_rhythm, p_balance, p_steps_state, now(), v_falls,
+     case when p_active_minutes > 0 then now() end)
   on conflict (user_id, day) do update
   set steps = greatest(d.steps, excluded.steps),
       active_minutes = greatest(d.active_minutes, excluded.active_minutes),
+      active_increased_at = case
+        when excluded.active_minutes > d.active_minutes then now()
+        else d.active_increased_at
+      end,
       rhythm = excluded.rhythm,
       balance = excluded.balance,
       steps_state = excluded.steps_state,
@@ -336,7 +348,11 @@ begin
             'today_active_minutes', t.active_minutes,
             'last_sync_at', l.last_sync_at,
             'fell_today', coalesce(t.falls, 0) > 0,
+            -- 還沒按「已前往處理」的可能跌倒（24 小時內）：首頁紅色卡片。
+            'fall_pending', f.last_fall_at is not null,
             'last_fall_at', f.last_fall_at,
+            'active_increased_at', t.active_increased_at,
+            'worse_weeks', ww.n,
             'rhythm', l.rhythm,
             'balance', l.balance,
             'steps_state', l.steps_state,
@@ -361,8 +377,25 @@ begin
         left join lateral (
           select max(e.at) as last_fall_at
           from public.care_fall_events e
-          where e.user_id = m.user_id and e.at >= now() - interval '48 hours'
+          where e.user_id = m.user_id and e.at >= now() - interval '24 hours'
+            and e.handled_at is null
         ) f on true
+        -- 「已 N 週」：從本週往回數，連續幾週有一半以上的紀錄日有任何一項狀態詞是「變差」。
+        left join lateral (
+          select coalesce(min(w.k) filter (where not w.is_worse), 12)::integer as n
+          from (
+            select g.k,
+                   coalesce((
+                     select count(*) filter (where 'worse' in (s.rhythm, s.balance, s.steps_state)) * 2
+                              >= count(*) and count(*) > 0
+                     from public.care_daily_stats s
+                     where s.user_id = m.user_id
+                       and s.day >= v_this_monday - 7 * g.k
+                       and s.day < v_this_monday - 7 * g.k + 7
+                   ), false) as is_worse
+            from generate_series(0, 11) as g(k)
+          ) w
+        ) ww on true
         left join lateral (
           select
             count(*) filter (where s.day >= v_this_monday) as this_days,
@@ -452,6 +485,37 @@ begin
 end
 $$;
 
+-- 照服員按「已前往處理」：把這位住民 24 小時內還沒處理的可能跌倒標成已處理（記處理人與時間）。
+-- 沒有要處理的也回成功（兩位照服員同時按不會報錯）。
+create function public.care_fall_handle(p_org_id uuid, p_user_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_me uuid := public.friends_uid();
+  v_n integer;
+begin
+  if not public.care_is_staff(v_me, p_org_id) then
+    raise exception 'forbidden';
+  end if;
+  if not exists (
+    select 1 from public.org_members m
+    where m.org_id = p_org_id and m.user_id = p_user_id and m.share_with_staff
+  ) then
+    raise exception 'not_found';
+  end if;
+  update public.care_fall_events e
+  set handled_by = v_me, handled_at = now()
+  where e.user_id = p_user_id and e.handled_at is null
+    and e.at >= now() - interval '24 hours';
+  get diagnostics v_n = row_count;
+  return jsonb_build_object('ok', true, 'handled', v_n);
+end
+$$;
+
 -- ── 清理：照 AI 週報，資料保留 12 個月 ──────────────────────────────────
 -- 做法照 20261202130000_ai_text_retention.sql：只開給資料庫擁有者的函式＋pg_cron 每天一次
 -- （台灣時間 04:20＝UTC 20:20，接在 ai_text_cleanup 後面）。重跑不會重複排程。
@@ -489,7 +553,8 @@ revoke execute on function
   public.care_upload_daily(date, integer, integer, text, text, text, timestamptz[]),
   public.am_i_staff(),
   public.care_org_overview(uuid),
-  public.care_member_week(uuid, uuid)
+  public.care_member_week(uuid, uuid),
+  public.care_fall_handle(uuid, uuid)
 from public, anon, authenticated;
 
 grant execute on function
@@ -498,7 +563,8 @@ grant execute on function
   public.care_upload_daily(date, integer, integer, text, text, text, timestamptz[]),
   public.am_i_staff(),
   public.care_org_overview(uuid),
-  public.care_member_week(uuid, uuid)
+  public.care_member_week(uuid, uuid),
+  public.care_fall_handle(uuid, uuid)
 to authenticated;
 
 commit;

@@ -326,3 +326,61 @@ test('deleting an account deletes its care data and staff rows', async () => {
   assert.equal((await db.query('select count(*)::int as n from public.care_daily_stats')).rows[0].n, 0);
   assert.equal((await db.query('select count(*)::int as n from public.care_fall_events')).rows[0].n, 0);
 });
+
+test('fall pending shows until a caregiver marks it handled (who and when are kept)', async () => {
+  const db = await fresh();
+  const day = await taipeiToday(db);
+  await share(db, chen);
+  const t = new Date(Date.now() - 60_000).toISOString();
+  await upload(db, chen, { day, falls: [t] });
+  let m = (await call(db, staffA, 'care_org_overview', [orgA])).members[0];
+  assert.equal(m.fall_pending, true);
+  // Only that org's staff, only for a consenting member.
+  await fails(db, staffB, 'care_fall_handle', [orgA, chen], /forbidden/);
+  await fails(db, wang, 'care_fall_handle', [orgA, chen], /forbidden/);
+  await fails(db, staffA, 'care_fall_handle', [orgA, lin], /not_found/);
+  assert.equal((await call(db, staffA, 'care_fall_handle', [orgA, chen])).handled, 1);
+  m = (await call(db, staffA, 'care_org_overview', [orgA])).members[0];
+  assert.equal(m.fall_pending, false);
+  const ev = (await db.query('select handled_by, handled_at from public.care_fall_events')).rows[0];
+  assert.equal(ev.handled_by, staffA);
+  assert.ok(ev.handled_at);
+  // The phone sends the same fall again: it stays handled. Pressing twice is fine.
+  await upload(db, chen, { day, falls: [t] });
+  assert.equal((await call(db, staffA, 'care_org_overview', [orgA])).members[0].fall_pending, false);
+  assert.equal((await call(db, staffA, 'care_fall_handle', [orgA, chen])).handled, 0);
+  // A new fall is pending again.
+  await upload(db, chen, { day, falls: [new Date(Date.now() - 5_000).toISOString()] });
+  assert.equal((await call(db, staffA, 'care_org_overview', [orgA])).members[0].fall_pending, true);
+  // Withdrawing consent hides it from the caregiver.
+  await share(db, chen, orgA, false);
+  assert.equal((await call(db, staffA, 'care_org_overview', [orgA])).members.length, 0);
+});
+
+test('active_increased_at moves only when walking minutes grow; worse_weeks counts back from this week', async () => {
+  const db = await fresh();
+  const day = await taipeiToday(db);
+  await share(db, wang);
+  await upload(db, wang, { day, min: 10 });
+  const first = (await db.query('select active_increased_at from public.care_daily_stats')).rows[0].active_increased_at;
+  assert.ok(first);
+  await db.query("update public.care_daily_stats set active_increased_at = now() - interval '1 hour'");
+  await upload(db, wang, { day, min: 10 }); // same minutes
+  const same = (await db.query("select active_increased_at < now() - interval '30 minutes' as old from public.care_daily_stats")).rows[0].old;
+  assert.equal(same, true);
+  await upload(db, wang, { day, min: 12 });
+  const grew = (await db.query("select active_increased_at > now() - interval '1 minute' as fresh from public.care_daily_stats")).rows[0].fresh;
+  assert.equal(grew, true);
+
+  // This week's and the two before: worse. Three weeks back: fine.
+  await db.query('delete from public.care_daily_stats');
+  await db.query(
+    `insert into public.care_daily_stats (user_id, day, steps, active_minutes, rhythm, balance, steps_state)
+     select $1, (date_trunc('week', $2::date) - (k * 7 || ' days')::interval)::date + 1, 100, 5,
+            case when k <= 2 then 'worse' else 'same' end, 'same', 'same'
+     from generate_series(0, 4) k`,
+    [wang, day],
+  );
+  const m = (await call(db, staffA, 'care_org_overview', [orgA])).members[0];
+  assert.equal(m.worse_weeks, 3);
+});
