@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:silversole/shared/widgets/reminder_first_ask.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:silversole/core/theme/app_theme_variant.dart';
@@ -77,10 +78,13 @@ class _HomePageState extends ConsumerState<HomePage> {
         case UpdateRoute.play:
           await PlayInAppUpdate.checkForUpdate();
         case UpdateRoute.github:
-          showUpdateVersionDialog(context);
+          await showUpdateVersionDialog(context);
         case UpdateRoute.none:
           break;
       }
+      // After the update prompt (if any) is closed, so the two never stack:
+      // the morning reminder is asked on first open (user 12/3).
+      if (mounted) await askReminderFirstTime(context, ref);
     });
   }
 
