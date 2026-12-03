@@ -113,14 +113,15 @@ class TodayMissionPlanNotifier extends AsyncNotifier<MissionPlan> {
     );
     if (decoded != null &&
         decoded.day == gaitDateKey(today) &&
-        decoded.items.length >= missionsPerDay) {
+        decoded.items.length >= missionsPerDay &&
+        decoded.items.any((i) => i.id == MissionCatalog.checkup)) {
       return decoded;
     }
 
     final inputs = await loadPlanInputs(today: today, realGait: realGait);
-    // Today's plan from an older build (three missions, before the foot check
-    // was on every day): keep its missions so nothing already done drops
-    // off the list, and only add what is missing.
+    // Today's plan from an older build (three missions, or the foot check
+    // where the health check now is): keep its games so nothing already
+    // done drops off the list, and only add what is missing.
     final earlier = decoded != null && decoded.day == gaitDateKey(today)
         ? decoded.items
         : const <MissionPlanItem>[];
@@ -143,8 +144,9 @@ class TodayMissionPlanNotifier extends AsyncNotifier<MissionPlan> {
   }
 }
 
-/// [fresh] with today's [earlier] missions kept: the foot check first, then
+/// [fresh] with today's [earlier] missions kept: the health check first, then
 /// the earlier games, then [fresh]'s own until there are [missionsPerDay].
+/// An earlier plan's foot check is dropped: it is no longer a mission.
 MissionPlan _topUp(MissionPlan fresh, List<MissionPlanItem> earlier) {
   if (earlier.isEmpty) return fresh;
   final items = <MissionPlanItem>[];
@@ -154,8 +156,8 @@ MissionPlan _topUp(MissionPlan fresh, List<MissionPlanItem> earlier) {
     }
   }
 
-  fresh.items.where((i) => i.id == MissionCatalog.footCheck).forEach(add);
-  earlier.forEach(add);
+  fresh.items.where((i) => i.id == MissionCatalog.checkup).forEach(add);
+  earlier.where((i) => i.id != MissionCatalog.footCheck).forEach(add);
   fresh.items.forEach(add);
   return MissionPlan(
     day: fresh.day,

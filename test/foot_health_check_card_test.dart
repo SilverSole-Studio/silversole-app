@@ -84,7 +84,7 @@ void main() {
     final mascot = find.byType(FootCheckCardT2);
 
     // Never checked: an honest empty state in both, and no number anywhere.
-    expect(find.text('No foot check yet'), findsNWidgets(2));
+    expect(find.text('Not measured yet'), findsNWidgets(2));
     expect(_digitsIn(classic), findsNothing);
     expect(_digitsIn(mascot), findsNothing);
 
@@ -96,7 +96,7 @@ void main() {
           FootCheckRecord(rating: FootCheckRating.veryGood, takenAt: takenAt),
         );
     await tester.pumpAndSettle();
-    expect(find.text('No foot check yet'), findsNothing);
+    expect(find.text('Not measured yet'), findsNothing);
     expect(
       find.descendant(of: classic, matching: find.text('A little uneven')),
       findsOneWidget,

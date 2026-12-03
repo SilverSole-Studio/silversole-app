@@ -9,10 +9,8 @@ import 'package:silversole/constants.dart';
 import 'package:silversole/core/missions/game_activity_store.dart';
 import 'package:silversole/core/missions/mission_catalog.dart';
 import 'package:silversole/core/theme/theme.dart';
-import 'package:silversole/core/utils/foot_check_rating.dart';
 import 'package:silversole/shared/pages/daily_missions_bottom_modal.dart';
 import 'package:silversole/shared/providers/game_activity_provider.dart';
-import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/providers/mission_plan_provider.dart';
 import 'package:silversole/shared/providers/reminder_provider.dart';
 import 'helpers/translations.dart';
@@ -100,14 +98,14 @@ void main() {
     expect(reminder.asked, isTrue);
     expect(reminder.enabled, isFalse);
 
-    // Never checked, nothing played: four missions, the foot check first.
+    // Nothing played: four missions, the health check (公園晨操) first.
     final plan = container.read(todayMissionPlanProvider).requireValue;
     expect(plan.items, hasLength(4));
-    expect(plan.items.first.id, MissionCatalog.footCheck);
+    expect(plan.items.first.id, MissionCatalog.checkup);
     expect(find.widgetWithText(FilledButton, 'Go'), findsNWidgets(4));
     expect(find.text('Done'), findsNothing);
     expect(find.text('4 left today'), findsOneWidget);
-    expect(find.text('Do a foot check'), findsOneWidget);
+    expect(find.text('Health check: Park morning exercise'), findsOneWidget);
     // The other three are games from the catalog, each with its own title.
     final games = [for (final i in plan.items.skip(1)) i.id];
     expect(games.every(MissionCatalog.isGame), isTrue);
@@ -122,10 +120,13 @@ void main() {
     expect(find.textContaining('Coins'), findsNothing);
     expect(find.textContaining('AI'), findsNothing);
 
-    // The first row is the foot check: its button opens the foot check.
+    // The first row is the health check: its button opens 公園晨操.
     await tester.tap(find.widgetWithText(FilledButton, 'Go').first);
     await tester.pumpAndSettle();
-    expect(find.text('at foot check'), findsOneWidget);
+    expect(
+      find.text('at game ${Constants.gameUrl}game/park/ close=true'),
+      findsOneWidget,
+    );
     router.pop();
     await tester.pumpAndSettle();
     await openSheet();
@@ -152,15 +153,10 @@ void main() {
     expect(find.text('Done'), findsNWidgets(2), reason: 'subtitle + pill');
     expect(find.text('3 left today'), findsOneWidget);
 
-    // A foot check finished today completes the measuring mission.
+    // A round of 公園晨操 today completes the health check.
     await container
-        .read(lastFootCheckProvider.notifier)
-        .record(
-          FootCheckRecord(
-            rating: FootCheckRating.good,
-            takenAt: DateTime.now(),
-          ),
-        );
+        .read(gameActivityProvider.notifier)
+        .record(GameActivity(slug: 'park', seconds: 180, at: DateTime.now()));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(FilledButton, 'Go'), findsNWidgets(2));
     expect(find.text('Done'), findsNWidgets(4));
@@ -185,7 +181,7 @@ void main() {
       container.read(todayMissionPlanProvider).requireValue.items,
       plan.items,
     );
-    expect(find.text('Do a foot check'), findsOneWidget);
+    expect(find.text('Health check: Park morning exercise'), findsOneWidget);
     expect(find.text('2 left today'), findsOneWidget);
 
     expect(tester.takeException(), isNull);

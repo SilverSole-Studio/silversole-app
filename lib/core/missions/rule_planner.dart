@@ -12,11 +12,11 @@ import 'package:silversole/core/missions/mission_catalog.dart';
 import 'package:silversole/core/missions/mission_plan.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 
-/// Missions in a day: the foot check and [gamesPerDay] games (user
-/// 2026-12-03：每天固定四個，量足壓加三個遊戲).
+/// Missions in a day: the health check (公園晨操) and [gamesPerDay] games
+/// (user 2026-12-03：每日任務就三個遊戲加一個健檢).
 const missionsPerDay = gamesPerDay + 1;
 
-/// Games in a day, next to the foot check.
+/// Games in a day, next to the health check.
 const gamesPerDay = 3;
 
 /// Which games count as played lately: played within this many days (today
@@ -33,7 +33,7 @@ const _minBaselineDays = 3;
 /// record. A pure function: the same inputs always give the same plan.
 ///
 /// In order:
-/// 1. `foot_check`, every day;
+/// 1. the health check ([MissionCatalog.checkup], 公園晨操), every day;
 /// 2. only with [gaitHistory] (null while step tracking is off): yesterday's
 ///    steps well under the week before → `walkgroup`; then the first two
 ///    findings of [detectWeaknesses] (what the weekly grades and the last
@@ -67,8 +67,8 @@ MissionPlan planByRules({
     if (picks.length < missionsPerDay && !picks.contains(id)) picks.add(id);
   }
 
-  // The foot check is on the list every day; the three games come after it.
-  pick(MissionCatalog.footCheck);
+  // The health check is on the list every day; the three games come after it.
+  pick(MissionCatalog.checkup);
 
   if (gaitHistory != null) {
     if (_stepsLow(gaitHistory, today)) pick('walkgroup');

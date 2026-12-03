@@ -25,7 +25,15 @@ int calendarDaysBetween(DateTime from, DateTime to) => DateTime.utc(
 /// `racer` and `golf` are hidden stages the wearer is meant to find in the
 /// town, so they are never a mission.
 abstract final class MissionCatalog {
+  /// The one-minute stand. No longer planned (user 2026-12-03: it is the
+  /// soles' calibration now, done when needed); still known so a plan saved
+  /// earlier reads back.
   static const String footCheck = 'foot_check';
+
+  /// 公園晨操 as the day's health check (user 2026-12-03：公園晨操才是更正式
+  /// 的健檢、每日任務就三個遊戲加一個健檢). First on every day's list; not one
+  /// of the rotating [gameIds].
+  static const String checkup = 'park';
   static const String laojie = 'laojie';
 
   /// The games a mission can ask for, in the order their rotation runs.
@@ -42,15 +50,18 @@ abstract final class MissionCatalog {
     laojie,
   ];
 
-  static const List<String> ids = [footCheck, ...gameIds];
+  static const List<String> ids = [footCheck, checkup, ...gameIds];
 
   static bool isKnown(String id) => ids.contains(id);
 
   static bool isGame(String id) => gameIds.contains(id);
 
   /// Translation key of the mission's title.
-  static String titleKey(String id) =>
-      id == footCheck ? 'mission_measure_title' : 'mission_play_$id';
+  static String titleKey(String id) => switch (id) {
+    footCheck => 'mission_measure_title',
+    checkup => 'mission_checkup_title',
+    _ => 'mission_play_$id',
+  };
 
   /// The (theme, stage) of 踩進老街 offered on a day: five that have a
   /// stage ready, handed out by day of the year.
@@ -68,6 +79,7 @@ abstract final class MissionCatalog {
   /// Where a game mission opens, to append to `Constants.gameUrl`; null for
   /// the foot check, which is not a web game.
   static String? gamePath(String id, DateTime day) {
+    if (id == checkup) return 'game/$checkup/';
     if (!isGame(id)) return null;
     if (id != laojie) return 'game/$id/';
     final s = laojieStageOn(day);
@@ -84,6 +96,6 @@ abstract final class MissionCatalog {
     required FootCheckRecord? lastFootCheck,
   }) {
     if (id == footCheck) return lastFootCheck?.isOnDay(today) ?? false;
-    return isGame(id) && activity.playedOn(id, today);
+    return (id == checkup || isGame(id)) && activity.playedOn(id, today);
   }
 }

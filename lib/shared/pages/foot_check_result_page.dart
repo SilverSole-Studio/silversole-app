@@ -45,6 +45,10 @@ class FootCheckResultPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (report.calib case final calib?) ...[
+                _CalibLine(calib),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               Expanded(
                 child: SingleChildScrollView(
                   child: balance == null
@@ -63,6 +67,38 @@ class FootCheckResultPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One line on what the minute did for the soles' calibration.
+class _CalibLine extends StatelessWidget {
+  const _CalibLine(this.calib);
+
+  final StandCalibResult calib;
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = calib == StandCalibResult.done;
+    final color = ok
+        ? context.colorScheme.primary
+        : context.colorScheme.onSurfaceVariant;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          ok ? LucideIcons.circleCheck : LucideIcons.info,
+          size: 20,
+          color: color,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            'stand_calib_${calib.name}'.tr(),
+            style: context.textTheme.bodyLarge,
+          ),
+        ),
+      ],
     );
   }
 }

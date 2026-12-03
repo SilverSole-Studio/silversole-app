@@ -21,7 +21,8 @@ Map<String, Object?> _msg({int? at, String axis = 'pitch', Map? feet}) => {
   'at': at ?? _ms,
   'axis': axis,
   'offset': 0.01,
-  'feet': feet ??
+  'feet':
+      feet ??
       {
         'left': {'base': 3.0, 'ref': 2000.0, 'id': null},
         'right': {'base': 4.0, 'ref': 1800.0, 'id': null},
@@ -93,10 +94,25 @@ void main() {
 
     test('bad data gives null and never throws', () {
       for (final bad in <Object?>[
-        null, 42, 'not json{', '[]', [], {}, {'v': 1}, {'v': 2, 'at': _ms},
-        _msg(axis: 'yaw'), _msg(at: _ms - 8 * _day), _msg(at: _ms + _day),
-        _msg(feet: {}), _msg(feet: {'left': {}}), _msg(feet: {'left': 5}),
-        _msg(feet: {'left': {'base': 'x', 'ref': -1}}),
+        null,
+        42,
+        'not json{',
+        '[]',
+        [],
+        {},
+        {'v': 1},
+        {'v': 2, 'at': _ms},
+        _msg(axis: 'yaw'),
+        _msg(at: _ms - 3651 * _day),
+        _msg(at: _ms + _day),
+        _msg(feet: {}),
+        _msg(feet: {'left': {}}),
+        _msg(feet: {'left': 5}),
+        _msg(
+          feet: {
+            'left': {'base': 'x', 'ref': -1},
+          },
+        ),
         {'v': 1, 'at': 'x', 'axis': 'pitch', 'feet': {}},
       ]) {
         expect(parseSoleCalibMessage(bad, _now), isNull, reason: '$bad');
@@ -105,10 +121,12 @@ void main() {
 
     test('a broken foot is dropped, a good one kept', () {
       final p = parseSoleCalibMessage(
-        _msg(feet: {
-          'left': {'base': 'x', 'ref': -5},
-          'right': {'base': 1.0, 'ref': null},
-        }),
+        _msg(
+          feet: {
+            'left': {'base': 'x', 'ref': -5},
+            'right': {'base': 1.0, 'ref': null},
+          },
+        ),
         _now,
       )!;
       expect(p.feet.keys, ['right']);
@@ -120,7 +138,7 @@ void main() {
         SoleCalib(at: at, axis: axis, base: 3, ref: 2000);
 
     test('expired records are dropped on decode', () {
-      final s = encodeSoleCalibs({'A': c(_ms), 'B': c(_ms - 8 * _day)});
+      final s = encodeSoleCalibs({'A': c(_ms), 'B': c(_ms - 3651 * _day)});
       expect(decodeSoleCalibs(s, _now).keys, ['A']);
     });
 
@@ -168,27 +186,35 @@ void main() {
   });
 
   group('SoleCalibNotifier', () {
-    final paired = [_sole('AAAA', FootSide.left), _sole('BBBB', FootSide.right)];
+    final paired = [
+      _sole('AAAA', FootSide.left),
+      _sole('BBBB', FootSide.right),
+    ];
 
-    test('a web save is filed under the connected soles and survives restart',
-        () async {
-      await withClock(Clock.fixed(_now), () async {
-        final mem = _Mem();
-        final c = _boot(paired, ['AAAA', 'BBBB'], mem);
-        expect(c.read(soleCalibForPagesProvider), isNull);
-        expect(await c.read(soleCalibProvider.notifier).saveFromWeb(_msg()), true);
-        final out = c.read(soleCalibForPagesProvider)!;
-        expect((out['feet']! as Map)['left']['ref'], 2000.0);
-        expect(((out['feet']! as Map)['right'] as Map)['id'], 'BBBB');
-        expect(mem.writes, 1);
+    test(
+      'a web save is filed under the connected soles and survives restart',
+      () async {
+        await withClock(Clock.fixed(_now), () async {
+          final mem = _Mem();
+          final c = _boot(paired, ['AAAA', 'BBBB'], mem);
+          expect(c.read(soleCalibForPagesProvider), isNull);
+          expect(
+            await c.read(soleCalibProvider.notifier).saveFromWeb(_msg()),
+            true,
+          );
+          final out = c.read(soleCalibForPagesProvider)!;
+          expect((out['feet']! as Map)['left']['ref'], 2000.0);
+          expect(((out['feet']! as Map)['right'] as Map)['id'], 'BBBB');
+          expect(mem.writes, 1);
 
-        // a new app run reads it back
-        final c2 = _boot(paired, ['AAAA', 'BBBB'], mem);
-        c2.read(soleCalibProvider);
-        await Future<void>.delayed(Duration.zero);
-        expect(c2.read(soleCalibForPagesProvider), isNotNull);
-      });
-    });
+          // a new app run reads it back
+          final c2 = _boot(paired, ['AAAA', 'BBBB'], mem);
+          c2.read(soleCalibProvider);
+          await Future<void>.delayed(Duration.zero);
+          expect(c2.read(soleCalibForPagesProvider), isNotNull);
+        });
+      },
+    );
 
     test('different soles do not share a calibration', () async {
       await withClock(Clock.fixed(_now), () async {
@@ -196,7 +222,10 @@ void main() {
         final c = _boot(paired, ['AAAA', 'BBBB'], mem);
         await c.read(soleCalibProvider.notifier).saveFromWeb(_msg());
         // the wearer now uses another pair
-        final other = [_sole('CCCC', FootSide.left), _sole('DDDD', FootSide.right)];
+        final other = [
+          _sole('CCCC', FootSide.left),
+          _sole('DDDD', FootSide.right),
+        ];
         final c2 = _boot([...paired, ...other], ['CCCC', 'DDDD'], mem);
         c2.read(soleCalibProvider);
         await Future<void>.delayed(Duration.zero);
@@ -210,7 +239,7 @@ void main() {
       });
     });
 
-    test('expired after 7 days', () async {
+    test('kept past 7 days: no real limit any more (user 12/3)', () async {
       final mem = _Mem();
       await withClock(Clock.fixed(_now), () async {
         final c = _boot(paired, ['AAAA', 'BBBB'], mem);
@@ -220,21 +249,35 @@ void main() {
         final c = _boot(paired, ['AAAA', 'BBBB'], mem);
         c.read(soleCalibProvider);
         await Future<void>.delayed(Duration.zero);
-        expect(c.read(soleCalibForPagesProvider), isNull);
+        expect(c.read(soleCalibForPagesProvider), isNotNull);
       });
+      await withClock(
+        Clock.fixed(_now.add(const Duration(days: 3651))),
+        () async {
+          final c = _boot(paired, ['AAAA', 'BBBB'], mem);
+          c.read(soleCalibProvider);
+          await Future<void>.delayed(Duration.zero);
+          expect(c.read(soleCalibForPagesProvider), isNull);
+        },
+      );
     });
 
     test('a single unassigned sole is the "unknown" slot', () async {
       await withClock(Clock.fixed(_now), () async {
         final c = _boot([_sole('AAAA', null)], ['AAAA'], _Mem());
-        final ok = await c.read(soleCalibProvider.notifier).saveFromWeb(
-          _msg(feet: {'unknown': {'base': 2.0, 'ref': 1500.0}}),
-        );
+        final ok = await c
+            .read(soleCalibProvider.notifier)
+            .saveFromWeb(
+              _msg(
+                feet: {
+                  'unknown': {'base': 2.0, 'ref': 1500.0},
+                },
+              ),
+            );
         expect(ok, true);
-        expect(
-          (c.read(soleCalibForPagesProvider)!['feet']! as Map).keys,
-          ['unknown'],
-        );
+        expect((c.read(soleCalibForPagesProvider)!['feet']! as Map).keys, [
+          'unknown',
+        ]);
       });
     });
 
@@ -247,7 +290,13 @@ void main() {
           expect(await n.saveFromWeb(bad), false);
         }
         expect(
-          await n.saveFromWeb(_msg(feet: {'other': {'base': 1.0, 'ref': 9.0}})),
+          await n.saveFromWeb(
+            _msg(
+              feet: {
+                'other': {'base': 1.0, 'ref': 9.0},
+              },
+            ),
+          ),
           false,
         );
         expect(mem.writes, 0);
@@ -272,7 +321,10 @@ void main() {
         );
         addTearDown(c.dispose);
         c.read(connectedSolesProvider.notifier).set('AAAA', _connected('AAAA'));
-        expect(await c.read(soleCalibProvider.notifier).saveFromWeb(_msg()), true);
+        expect(
+          await c.read(soleCalibProvider.notifier).saveFromWeb(_msg()),
+          true,
+        );
         expect(c.read(soleCalibForPagesProvider), isNotNull);
       });
     });

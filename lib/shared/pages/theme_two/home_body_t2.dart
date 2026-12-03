@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/pages/daily_missions_bottom_modal.dart';
+import 'package:silversole/shared/providers/sole_calibration_provider.dart';
 import 'package:silversole/shared/providers/home_data_providers.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
@@ -129,6 +130,10 @@ class FootCheckCardT2 extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final last = ref.watch(lastFootCheckProvider);
     final c = context.mascot;
+    // Keeps an eye on the soles' calibration while the app is open, and says
+    // here when one should be done (user 2026-12-03：第一次＋讀數怪才叫).
+    ref.watch(soleDriftWatcherProvider);
+    final need = ref.watch(soleCalibNeedProvider);
 
     return AppCard(
       weight: CardWeight.hero,
@@ -233,12 +238,22 @@ class FootCheckCardT2 extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  last == null
-                      ? 'foot_check_none_yet_hint'.tr()
-                      : 'foot_health_check_last'.tr(
-                          args: [lastFootCheckDate(context, last)],
+                  switch (need) {
+                    SoleCalibNeed.first => 'stand_calib_need_first'.tr(),
+                    SoleCalibNeed.again => 'stand_calib_need_again'.tr(),
+                    SoleCalibNeed.none =>
+                      last == null
+                          ? 'foot_check_none_yet_hint'.tr()
+                          : 'foot_health_check_last'.tr(
+                              args: [lastFootCheckDate(context, last)],
+                            ),
+                  },
+                  style: need == SoleCalibNeed.none
+                      ? context.textTheme.bodyLarge
+                      : context.textTheme.bodyLarge?.copyWith(
+                          color: c.flame,
+                          fontWeight: FontWeight.w700,
                         ),
-                  style: context.textTheme.bodyLarge,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),

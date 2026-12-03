@@ -60,6 +60,7 @@ class _Mission {
 /// The icon of each mission in [MissionCatalog].
 const _missionIcons = <String, IconData>{
   MissionCatalog.footCheck: LucideIcons.scanLine,
+  MissionCatalog.checkup: LucideIcons.heartPulse,
   'walkgroup': LucideIcons.users,
   'bike': LucideIcons.bike,
   'canoe': LucideIcons.ship,
@@ -134,16 +135,15 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
     required bool done,
   }) {
     final id = item.id;
-    final isCheck = id == MissionCatalog.footCheck;
+    final isCheck =
+        id == MissionCatalog.checkup || id == MissionCatalog.footCheck;
     final title = MissionCatalog.titleKey(id).tr();
     return _Mission(
       icon: _missionIcons[id] ?? LucideIcons.circle,
       title: title,
       // A finished row says so, whatever the plan wrote; the AI's reason is
       // for the missions still to do.
-      subtitle: done
-          ? 'mission_done'.tr()
-          : _subtitle(item, isCheck: isCheck),
+      subtitle: done ? 'mission_done'.tr() : _subtitle(item, isCheck: isCheck),
       completed: done,
       detail: done || item.why == null ? null : explanationText(item.why!),
       onGo: done
@@ -151,7 +151,7 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
           : () {
               final router = GoRouter.of(context);
               Navigator.of(context).pop();
-              if (isCheck) {
+              if (id == MissionCatalog.footCheck) {
                 router.push('/foot-check');
               } else {
                 router.push(
@@ -321,7 +321,11 @@ class _MissionRowState extends State<_MissionRow> {
               Text(mission.subtitle, style: muted),
               if (detail != null && _open) ...[
                 const SizedBox(height: AppSpacing.xs),
-                Text(detail, key: const Key('mission_why_detail'), style: muted),
+                Text(
+                  detail,
+                  key: const Key('mission_why_detail'),
+                  style: muted,
+                ),
               ],
             ],
           ),

@@ -134,10 +134,10 @@ void main() {
         const FocusFinding(area: FocusArea.rearfootHeavy),
         footCheck: footCheck(0.36, today, daysAgo: 2),
       )!;
-      expect(say(e), '主要依據：11/27 健檢腳跟受力 64%');
+      expect(say(e), '主要依據：11/27 足壓檢測腳跟受力 64%');
       expect(
         say(e, zh: false),
-        'Main basis: heel load 64% in the 11/27 foot check',
+        'Main basis: heel load 64% in the 11/27 foot pressure check',
       );
     });
 

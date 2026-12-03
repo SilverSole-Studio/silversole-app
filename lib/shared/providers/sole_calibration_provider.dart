@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:silversole/core/ble/sole_calibration.dart';
+import 'package:silversole/core/ble/sole_sample_bus.dart';
 import 'package:silversole/core/data/save_service.dart';
 import 'package:silversole/shared/providers/foot_side_calibration_provider.dart';
 import 'package:silversole/shared/providers/foot_telemetry_provider.dart';
@@ -56,6 +57,7 @@ class SoleCalibNotifier extends Notifier<Map<String, SoleCalib>> {
     } catch (e) {
       debugPrint('[SoleCalib] load failed: $e');
     }
+    if (ref.mounted) ref.read(soleCalibLoadedProvider.notifier).done();
   }
 
   /// Files a calibration the web page just made under the soles connected right
@@ -78,7 +80,21 @@ class SoleCalibNotifier extends Notifier<Map<String, SoleCalib>> {
       );
     }
     if (records.isEmpty) return false;
+    await _store(records);
+    return true;
+  }
+
+  /// Files the calibrations the one-minute stand made, by sole key (see
+  /// `StandCalibCollector`). Those soles stop being suspect.
+  Future<void> saveMeasured(Map<String, SoleCalib> records) async {
+    if (records.isEmpty) return;
+    await _store(records);
+  }
+
+  Future<void> _store(Map<String, SoleCalib> records) async {
     await _loaded;
+    if (!ref.mounted) return;
+    ref.read(soleCalibSuspectProvider.notifier).clear(records.keys);
     final now = clock.now();
     state = {
       for (final e in {...state, ...records}.entries)
@@ -89,7 +105,6 @@ class SoleCalibNotifier extends Notifier<Map<String, SoleCalib>> {
     } catch (e) {
       debugPrint('[SoleCalib] save failed: $e');
     }
-    return true;
   }
 }
 
@@ -108,4 +123,83 @@ final soleCalibForPagesProvider = Provider<Map<String, Object?>?>((ref) {
     ref.watch(soleCalibProvider),
     clock.now(),
   );
+});
+
+/// Whether the stored calibrations have been read, so "never calibrated" is
+/// not said of a sole while they are still loading.
+class SoleCalibLoaded extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void done() => state = true;
+}
+
+final soleCalibLoadedProvider = NotifierProvider<SoleCalibLoaded, bool>(
+  SoleCalibLoaded.new,
+);
+
+/// The soles whose calibration no longer fits how they are worn
+/// ([SoleDriftWatch] said so), until they are calibrated again. Kept for this
+/// run only: a sole still worn the new way is noticed again next time.
+class SoleCalibSuspect extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void add(String key) {
+    if (!state.contains(key)) state = {...state, key};
+  }
+
+  void clear(Iterable<String> keys) {
+    final left = state.difference(keys.toSet());
+    if (left.length != state.length) state = left;
+  }
+}
+
+final soleCalibSuspectProvider =
+    NotifierProvider<SoleCalibSuspect, Set<String>>(SoleCalibSuspect.new);
+
+/// Feeds every raw sample to a [SoleDriftWatch] against that sole's
+/// calibration. Watched by the home screen so it runs while the app is used.
+final soleDriftWatcherProvider = Provider<void>((ref) {
+  final watch = SoleDriftWatch();
+  final sub = ref.watch(soleSampleBusProvider).stream.listen((sample) {
+    final key = sample.identityKey;
+    final calib = ref.read(soleCalibProvider)[key];
+    final suspect = watch.add(
+      key,
+      clock.now().millisecondsSinceEpoch,
+      pitch: sample.data.pitch,
+      pressure: sample.data.pressure,
+      calib: calib,
+    );
+    if (suspect) ref.read(soleCalibSuspectProvider.notifier).add(key);
+  });
+  ref.listen(soleCalibProvider, (before, now) {
+    for (final e in now.entries) {
+      if (before?[e.key] != e.value) watch.reset(e.key);
+    }
+  });
+  ref.onDispose(sub.cancel);
+});
+
+/// What the home screen asks of the wearer about calibrating.
+enum SoleCalibNeed {
+  /// Nothing: no sole connected, or every connected one is calibrated.
+  none,
+
+  /// A connected sole was never calibrated.
+  first,
+
+  /// A connected sole's calibration no longer fits.
+  again,
+}
+
+final soleCalibNeedProvider = Provider<SoleCalibNeed>((ref) {
+  if (!ref.watch(soleCalibLoadedProvider)) return SoleCalibNeed.none;
+  final keys = ref.watch(soleCalibSlotsProvider).values;
+  final calibs = ref.watch(soleCalibProvider);
+  final suspect = ref.watch(soleCalibSuspectProvider);
+  if (keys.any((k) => !calibs.containsKey(k))) return SoleCalibNeed.first;
+  if (keys.any(suspect.contains)) return SoleCalibNeed.again;
+  return SoleCalibNeed.none;
 });

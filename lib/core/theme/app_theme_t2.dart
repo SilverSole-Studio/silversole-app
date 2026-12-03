@@ -59,7 +59,9 @@ ThemeData appThemeT2() {
       // The outline, not a blurred shadow, is what reads as "card" here.
       cardColor: c.card,
       cardSide: outline,
-      sheetColor: c.canvas,
+      // Sheets are cream like the cards: the grass green is only for the page
+      // the cards sit on (user 2026-12-03：底下彈上來的視窗底不要用綠色).
+      sheetColor: c.card,
       filledSide: BorderSide.none,
       filledDecoration: (states) {
         final off = states.contains(WidgetState.disabled);

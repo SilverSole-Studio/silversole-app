@@ -41,7 +41,7 @@ void main() {
         activity: none,
         lastFootCheck: null,
       );
-      expect(ids(plan), ['foot_check', 'hop', 'rhythm', 'quiz']);
+      expect(ids(plan), ['park', 'hop', 'rhythm', 'quiz']);
       expect(plan.source, MissionPlanSource.rule);
       expect(plan.greeting, isNull);
       expect(plan.items.every((i) => i.reason == null), isTrue);
@@ -55,7 +55,7 @@ void main() {
           activity: none,
           lastFootCheck: checkedDaysAgo(n),
         );
-        expect(ids(plan).first, 'foot_check', reason: '$n days ago');
+        expect(ids(plan).first, 'park', reason: '$n days ago');
         expect(ids(plan), hasLength(4));
       }
     });
@@ -70,7 +70,7 @@ void main() {
         ], today: today),
         lastFootCheck: checkedDaysAgo(1),
       );
-      expect(ids(plan), ['foot_check', 'quiz', 'pool', 'laojie']);
+      expect(ids(plan), ['park', 'quiz', 'pool', 'laojie']);
     });
 
     test('when every game was played lately, the longest ago comes first', () {
@@ -83,7 +83,7 @@ void main() {
         lastFootCheck: checkedDaysAgo(1),
       );
       // Two days ago, in the order the rotation reaches them.
-      expect(ids(plan), ['foot_check', 'bike', 'canoe', 'fish']);
+      expect(ids(plan), ['park', 'bike', 'canoe', 'fish']);
     });
 
     test(
@@ -99,7 +99,7 @@ void main() {
           lastFootCheck: checkedDaysAgo(1),
         );
         // ski was not played at all; then rotation order among the two-day-old.
-        expect(ids(plan).first, 'foot_check');
+        expect(ids(plan).first, 'park');
         expect(ids(plan)[1], 'ski');
         expect(ids(plan), hasLength(4));
         expect(ids(plan), isNot(contains('pool')));
@@ -147,7 +147,7 @@ void main() {
           );
           final list = ids(plan);
           expect(list, hasLength(4), reason: 'day $i');
-          expect(list.first, 'foot_check', reason: 'day $i');
+          expect(list.first, 'park', reason: 'day $i');
           expect(list.toSet(), hasLength(4), reason: 'day $i');
           expect(list.every(MissionCatalog.isKnown), isTrue);
           expect(list, isNot(contains('racer')));
@@ -204,7 +204,7 @@ void main() {
     );
 
     test('without gait the games decide, and gait data is ignored', () {
-      expect(ids(plan()), ['foot_check', 'canoe', 'fish', 'ski']);
+      expect(ids(plan()), ['park', 'canoe', 'fish', 'ski']);
       // Matching data given, but tracking is off (history null): no G1, no G2.
       expect(
         ids(
@@ -219,14 +219,14 @@ void main() {
             ],
           ),
         ),
-        ['foot_check', 'canoe', 'fish', 'ski'],
+        ['park', 'canoe', 'fish', 'ski'],
       );
     });
 
     test('G1: yesterday clearly under the week before brings in walkgroup', () {
       final low = steps({1: 600, 2: 1000, 3: 1000, 4: 1000});
       expect(ids(plan(gait: low)), [
-        'foot_check',
+        'park',
         'walkgroup',
         'canoe',
         'fish',
@@ -235,13 +235,13 @@ void main() {
 
     test('G1: exactly 0.7 times the mean does not count, just under does', () {
       expect(ids(plan(gait: steps({1: 700, 2: 1000, 3: 1000, 4: 1000}))), [
-        'foot_check',
+        'park',
         'canoe',
         'fish',
         'ski',
       ]);
       expect(ids(plan(gait: steps({1: 699, 2: 1000, 3: 1000, 4: 1000}))), [
-        'foot_check',
+        'park',
         'walkgroup',
         'canoe',
         'fish',
@@ -287,7 +287,7 @@ void main() {
                 ],
               ),
             ),
-            ['foot_check', 'rhythm', 'canoe', 'fish'],
+            ['park', 'rhythm', 'canoe', 'fish'],
             reason: '$g',
           );
         }
@@ -308,7 +308,7 @@ void main() {
             ],
           ),
         ),
-        ['foot_check', 'canoe', 'fish', 'ski'],
+        ['park', 'canoe', 'fish', 'ski'],
       );
       expect(
         ids(
@@ -328,7 +328,7 @@ void main() {
             ],
           ),
         ),
-        ['foot_check', 'canoe', 'fish', 'ski'],
+        ['park', 'canoe', 'fish', 'ski'],
       );
       // A newer week with no grade is skipped: the one before still counts.
       expect(
@@ -357,19 +357,19 @@ void main() {
           week('2026-10-19', grade: MobilityGrade.d, cadence: MobilityGrade.d),
         ];
         expect(ids(plan(gait: low, mobility: slow)), [
-          'foot_check',
+          'park',
           'walkgroup',
           'rhythm',
           'canoe',
         ]);
         expect(ids(plan(gait: low)), [
-          'foot_check',
+          'park',
           'walkgroup',
           'canoe',
           'fish',
         ]);
         expect(ids(plan(gait: const {}, mobility: slow)), [
-          'foot_check',
+          'park',
           'rhythm',
           'canoe',
           'fish',
@@ -394,7 +394,7 @@ void main() {
             ),
           ],
         );
-        expect(ids(p), ['foot_check', 'rhythm', 'hop', 'quiz']);
+        expect(ids(p), ['park', 'rhythm', 'hop', 'quiz']);
       },
     );
 
@@ -417,7 +417,7 @@ void main() {
               ],
             ),
           ),
-          ['foot_check', 'ski', 'canoe', 'fish'],
+          ['park', 'ski', 'canoe', 'fish'],
         );
         final first = {
           MobilityMetric.symmetry: 'canoe',
@@ -447,7 +447,7 @@ void main() {
         // steadiness (-1.9) then walkMore (-1.0): ski, walkgroup. leftRight
         // (-0.6) is third and left out; canoe comes from the rotation.
         expect(ids(plan(gait: const {}, mobility: weeks)), [
-          'foot_check',
+          'park',
           'ski',
           'walkgroup',
           'canoe',
@@ -462,14 +462,14 @@ void main() {
         // G1 already put walkgroup in; the walkMore finding has no other
         // game, so the rotation fills the rest.
         expect(ids(plan(gait: low, mobility: weeks)), [
-          'foot_check',
+          'park',
           'walkgroup',
           'canoe',
           'fish',
         ]);
         // A rear-heavy foot check as the second finding gets its own game.
         expect(ids(plan(gait: low, mobility: weeks, foot: rearHeavy())), [
-          'foot_check',
+          'park',
           'walkgroup',
           'hop',
           'canoe',
@@ -481,10 +481,10 @@ void main() {
         () {
           expect(
             ids(plan(gait: const {}, mobility: const [], foot: rearHeavy())),
-            ['foot_check', 'hop', 'canoe', 'fish'],
+            ['park', 'hop', 'canoe', 'fish'],
           );
           expect(ids(plan(foot: rearHeavy())), [
-            'foot_check',
+            'park',
             'canoe',
             'fish',
             'ski',
@@ -498,7 +498,7 @@ void main() {
                 foot: coach.footCheck(0.2, day, daysAgo: 30),
               ),
             ),
-            ['foot_check', 'canoe', 'fish', 'ski'],
+            ['park', 'canoe', 'fish', 'ski'],
           );
         },
       );
@@ -516,7 +516,7 @@ void main() {
               ],
             ),
           ),
-          ['foot_check', 'canoe', 'ski', 'fish'],
+          ['park', 'canoe', 'ski', 'fish'],
         );
       });
 
@@ -532,7 +532,7 @@ void main() {
           ];
           final a = plan(gait: const {}, mobility: weeks);
           final b = plan(gait: const {}, mobility: weeks);
-          expect(ids(a), ['foot_check', 'canoe', 'fish', 'ski']);
+          expect(ids(a), ['park', 'canoe', 'fish', 'ski']);
           expect(ids(a), ids(b));
         },
       );

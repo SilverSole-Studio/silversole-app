@@ -15,7 +15,7 @@ import 'helpers/translations.dart';
 
 /// Fresh finders per call: Finder instances cache their results, so sharing one
 /// across frames reads a stale tree.
-Finder session() => find.text('One-minute foot check');
+Finder session() => find.text('One-minute calibration');
 Finder result() => find.text('Check result');
 Finder progressBar() => find.byType(LinearProgressIndicator);
 

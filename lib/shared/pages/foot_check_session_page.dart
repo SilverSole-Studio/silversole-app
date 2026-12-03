@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:collection/collection.dart';
+import 'package:silversole/core/ble/sole_calibration.dart';
+import 'package:silversole/core/ble/sole_sample_bus.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/foot_load_balance.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
@@ -13,6 +16,7 @@ import 'package:silversole/shared/pages/device_connect_bottom_modal.dart';
 import 'package:silversole/shared/providers/ble_foreground_controller.dart';
 import 'package:silversole/shared/providers/connected_sole_provider.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
+import 'package:silversole/shared/providers/sole_calibration_provider.dart';
 import 'package:silversole/shared/widgets/settings_hint.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/providers/telemetry_process_providers/telemetry_view_provider.dart';
@@ -22,6 +26,11 @@ import 'package:silversole/shared/widgets/pressure_demo_scope.dart';
 
 /// The "one-minute foot-pressure check": a 60 s collection session with the
 /// live pressure map underneath, ending on [FootCheckResultPage].
+///
+/// It is also the soles' calibration (user 2026-12-03：校正只要一分鐘還可以順便
+/// 量足壓): the raw samples of the minute go through [StandCalibCollector]
+/// and make the same "standing straight" record the 健康站 makes, which every
+/// game then uses.
 ///
 /// Nothing is uploaded. The band it ends on is kept on the phone
 /// ([lastFootCheckProvider]) for the home screen — unless the check had too
@@ -83,10 +92,53 @@ class _FootCheckSessionPageState extends ConsumerState<FootCheckSessionPage> {
 
   bool _started = false;
 
+  /// The raw samples of the minute, for the calibration.
+  final _stand = StandCalibCollector();
+  bool _sawSole = false;
+  StreamSubscription<SoleSample>? _samples;
+
+  @override
+  void initState() {
+    super.initState();
+    _samples = ref.read(soleSampleBusProvider).stream.listen((s) {
+      if (_timer == null) return;
+      _sawSole = true;
+      _stand.add(
+        s.identityKey,
+        DateTime.now().millisecondsSinceEpoch,
+        pitch: s.data.pitch,
+        pressure: s.data.pressure,
+      );
+    });
+  }
+
   @override
   void dispose() {
     _timer?.cancel();
+    _samples?.cancel();
     super.dispose();
+  }
+
+  /// Makes and files the calibration from the minute's samples, and says how
+  /// it went for the result page (null when no sole sent a usable sample).
+  StandCalibResult? _calibrate() {
+    _samples?.cancel();
+    if (!_sawSole) return null;
+    final paired = ref.read(settingsProvider).pairedDevicesList;
+    final r = _stand.result(
+      DateTime.now().millisecondsSinceEpoch,
+      sideOf: (key) =>
+          paired.firstWhereOrNull((d) => d.identityKey == key)?.footSide?.name,
+    );
+    if (r.calibs.isNotEmpty) {
+      unawaited(ref.read(soleCalibProvider.notifier).saveMeasured(r.calibs));
+    }
+    return switch (r.fail) {
+      null => StandCalibResult.done,
+      StandCalibFail.shaky => StandCalibResult.shaky,
+      StandCalibFail.offset => StandCalibResult.offset,
+      StandCalibFail.none => null,
+    };
   }
 
   /// Counts the readings from the pressure half, both feet into one tally
@@ -114,7 +166,9 @@ class _FootCheckSessionPageState extends ConsumerState<FootCheckSessionPage> {
     if (!mounted) return;
     _timer?.cancel();
     _timer = null;
+    final calib = _calibrate();
     final report = FootCheckReport(
+      calib: calib,
       balance: _tally.balance,
       samples: _tally.samples,
       collected: _elapsed,

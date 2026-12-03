@@ -26,7 +26,7 @@ void main() {
         day: '2026-11-13',
         source: MissionPlanSource.rule,
         items: const [
-          MissionPlanItem(MissionCatalog.footCheck),
+          MissionPlanItem(MissionCatalog.checkup),
           MissionPlanItem('bike'),
           MissionPlanItem('quiz', reason: 'secret wording'),
         ],
@@ -45,7 +45,7 @@ void main() {
       expect(out, {
         'day': '2026-11-13',
         'missions': [
-          {'id': 'foot_check', 'title': 'T:foot_check', 'done': false},
+          {'id': 'park', 'title': 'T:park', 'done': false},
           {'id': 'bike', 'title': 'T:bike', 'done': true},
           {'id': 'quiz', 'title': 'T:quiz', 'done': false},
         ],
@@ -90,7 +90,7 @@ void main() {
         expect(MissionCatalog.isKnown(m['id'] as String), isTrue);
         expect(m['done'], isFalse);
       }
-      expect((missions.first as Map)['id'], MissionCatalog.footCheck);
+      expect((missions.first as Map)['id'], MissionCatalog.checkup);
 
       // The saved plan is what the sheet would show: same ids on a second ask.
       final again = (await tester.runAsync(() => dailyMissionsAnswer(ref)))!;

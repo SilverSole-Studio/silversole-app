@@ -140,6 +140,7 @@ class FootCheckReport {
     required this.samples,
     required this.collected,
     this.fromSample = false,
+    this.calib,
   });
 
   /// Nothing was collected — a direct visit to the report, or a check with no
@@ -164,4 +165,20 @@ class FootCheckReport {
   /// Such a report describes the sample, not the wearer, so it is never kept
   /// as the wearer's result.
   final bool fromSample;
+
+  /// How the minute went as the soles' calibration; null when no sole sent
+  /// anything to calibrate with.
+  final StandCalibResult? calib;
+}
+
+/// What the one-minute stand did for the soles' calibration.
+enum StandCalibResult {
+  /// Calibrated; the games use it from now on.
+  done,
+
+  /// Moved too much the whole minute: not calibrated.
+  shaky,
+
+  /// Weight clearly on one foot: not calibrated.
+  offset,
 }

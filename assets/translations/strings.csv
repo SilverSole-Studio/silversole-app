@@ -119,8 +119,8 @@ greeting_morning,Good morning,早安
 greeting_afternoon,Good afternoon,午安
 greeting_evening,Good evening,晚安
 today_mission,Today's mission,今日任務
-foot_check_title,One-minute foot pressure check,一分鐘足壓健檢
-start_check_now,Start check now,立即開始健檢
+foot_check_title,One-minute calibration and foot pressure check,一分鐘校正＋足壓檢測
+start_check_now,Start now,立即開始
 fall_guard_active,Fall guard active,跌倒守護運作中
 fall_guard_events,{} events,{} 件事件
 mascot_where_title,Where is Chu?,粗哥在哪？
@@ -129,7 +129,7 @@ no_location_yet,No location yet,尚無定位資料
 mission_cta,See today's missions,查看今日任務
 device_synced,Connected · just synced,已連線 · 剛剛同步
 device_product_name,SilverSole Insole,銀足鞋墊
-foot_check_session_title,One-minute foot check,一分鐘足壓檢測
+foot_check_session_title,One-minute calibration,一分鐘校正＋足壓檢測
 foot_check_collecting,Collecting data…,正在收集資料…
 foot_check_complete,Collection complete,採集完成
 foot_check_quit,End early,提前結束
@@ -313,9 +313,9 @@ time_ago_minutes,{} minutes ago,{} 分鐘前
 time_ago_hours,{} hours ago,{} 小時前
 time_ago_days,{} days ago,{} 天前
 time_ago_over_7_days,over 7 days ago,7 天以上
-foot_health_check_title,One-Minute Foot Health Check,一分鐘足壓健檢
-foot_health_check_cta,Start Health Check,立即開始健檢
-foot_health_check_last,Last check: {},上次健檢：{}
+foot_health_check_title,One-minute calibration and foot pressure check,一分鐘校正＋足壓檢測
+foot_health_check_cta,Start,立即開始
+foot_health_check_last,Last check: {},上次檢測：{}
 score_unit,pts,分
 daily_missions_title,Daily missions,每日任務
 daily_missions_subtitle,{} left today,今天還有 {} 項
@@ -649,12 +649,12 @@ friends_err_notFound_avatar,That picture is not available. Please pick another.,
 friends_err_limitReached_photo,Photos can be changed 5 times a day. Please try tomorrow.,照片一天只能換 5 次，明天再換。
 friends_err_limitReached_report,You have sent 10 reports today. Please try tomorrow.,今天已經檢舉 10 次了，明天再試。
 friends_qr_retry,Try again,再試一次
-foot_check_none_yet,No foot check yet,尚未做過足部健⁠檢
-foot_check_none_yet_hint,Take the one-minute check and your result shows up here.,做一次一分鐘健檢，結果會顯示在這⁠裡⁠。
+foot_check_none_yet,Not measured yet,還沒量過足壓
+foot_check_none_yet_hint,Stand still for one minute: it calibrates the soles and measures foot pressure.,站好一分鐘，會校正鞋墊、順便量足壓。
 foot_check_from_sample,Calculated from the sample motion and not from your sole — so it is not kept as your result.,依範例動作計算，不是你的量測，因此不會記為你的結果。
 fall_guard_none_since_open,No falls detected since the app was opened,開啟 App 以來未偵測到跌倒
 fall_guard_count_since_open,{} falls detected since the app was opened,開啟 App 以來偵測到 {} 次跌倒
-mission_measure_subtitle,Take the one-minute foot check,做一次一分鐘足壓健檢
+mission_measure_subtitle,About three minutes with Chu: leg strength and balance,跟粗哥做三分鐘，量腿力和平衡
 gait_sample_banner,Demo — your own figures appear once you walk in your insoles,示範畫面，穿鞋墊走一走就換成你的步態
 gait_beta_banner,Figures are still being tuned and are for reference only,步態數字還在校正，僅供參考
 delete_account,Delete account,刪除帳號
@@ -755,7 +755,7 @@ report_title,Daily activity record,日常活動紀錄
 report_period,Last 7 days ({} - {}),最近 7 天（{}－{}）
 report_made_on,Made on {},產生日期：{}
 report_nickname_line,Name: {},稱呼：{}
-report_section_foot_check,Foot pressure check,足壓健檢
+report_section_foot_check,Foot pressure check,足壓檢測
 report_section_games,Game exercise,遊戲運動
 report_section_gait,Walking,走路步態
 report_foot_last_check,Last check: {},最近一次：{}
@@ -782,13 +782,13 @@ report_share,Share,分享
 report_share_tooltip,Share record,分享紀錄
 report_share_failed,Could not share. Please try again.,沒辦法分享，請再試一次。
 report_empty_title,Nothing to share yet,還沒有可以分享的紀錄
-report_empty_body,Take a foot check or play a game and your record shows up here.,做一次足壓健檢或玩一局遊戲，紀錄就會出現在這裡。
+report_empty_body,Do the health check or play a game and your record shows up here.,做一次健檢或玩一局遊戲，紀錄就會出現在這裡。
 report_privacy_note,The record is made on your phone and is not uploaded. You choose who receives it when you share.,紀錄在你的手機上產生，不會上傳。要傳給誰，分享時由你決定。
 report_nickname_label,Name on the record (optional),紀錄上的稱呼（選填）
 report_nickname_hint,Left empty the record has no name,不填的話，紀錄上就不會有名字
 report_pick_sections,What to include,要放進紀錄的內容
 report_preview,Preview,預覽
-report_foot_result,Foot check result,健檢結果
+report_foot_result,Foot pressure result,足壓檢測結果
 report_foot_no_medial,Too little forefoot load for an inner and outer split,前腳掌受力太少，沒有內外比例
 nav_today,Today,今天
 nav_map,Map,地圖
@@ -800,8 +800,8 @@ my_insoles,Insoles,鞋墊
 identity_tap_to_change,Tap to change,點一下可以更換
 foot_check_done_cheer,Nice work! All done.,做完了，辛苦了！
 auth_tagline,Foot pressure checks and gentle movement for steady progress,足壓健檢、動一動、看見進步
-start_check,Start check,開始健檢
-foot_check_station,Check station,健檢站
+start_check,Start,開始
+foot_check_station,Calibration,鞋墊校正
 today_exercise,Exercise today,今日運動
 exercise_goal_unit,/ {} min,／{} 分
 exercise_remaining,{} more min to the goal,再 {} 分鐘達標
@@ -852,7 +852,7 @@ location_permission_body,Allow location in Settings to find where you are.,請�
 location_off_title,Location is off,手機定位沒開
 location_off_body,Please turn on location on your phone.,請打開手機的定位功能
 foot_check_pair_title,Pair your sole first,先配對鞋墊
-foot_check_pair_body,The check needs your sole.,健檢要用到鞋墊
+foot_check_pair_body,The check needs your sole.,要用到鞋墊
 foot_check_pair_button,Pair sole,去配對
 foot_check_offline_title,Sole not connected,鞋墊沒連上
 foot_check_offline_body,Make sure the sole is charged and nearby.,請確認鞋墊有電，放在身邊
@@ -916,7 +916,7 @@ explain_stride_cv_down,Main basis: step timing variation {value}% (usually {base
 explain_double_support_up,Main basis: time on both feet {value}% (usually {baseline}%); {diff} points higher,主要依據：雙腳同時著地 {value}%，平常 {baseline}%，多了 {diff} 個百分點
 explain_double_support_down,Main basis: time on both feet {value}% (usually {baseline}%); {diff} points lower,主要依據：雙腳同時著地 {value}%，平常 {baseline}%，少了 {diff} 個百分點
 explain_weeks, for {weeks} weeks in a row now,，已經 {weeks} 週
-explain_foot_rear,Main basis: heel load {rear}% in the {date} foot check,主要依據：{date} 健檢腳跟受力 {rear}%
+explain_foot_rear,Main basis: heel load {rear}% in the {date} foot pressure check,主要依據：{date} 足壓檢測腳跟受力 {rear}%
 focus_coach_title,This week's practice,這週建議練
 focus_coach_go,Play {},去玩 {}
 focus_coach_none,Everything is within your usual range this week. Keep moving at your usual pace.,這週各項都在平常範圍，照平常的節奏動就好
@@ -971,12 +971,12 @@ focus_card_walk_more,This week you walked a little less than usual. Take a group
 focus_card_rhythm,Your step rhythm was a bit uneven this week. Play this to practise it,這週步伐節奏比較不穩，玩這個練節奏
 focus_card_left_right,Your left and right feet were a bit uneven this week. Play this to practise balance,這週左右腳的力道有點不平均，玩這個練左右平衡
 focus_card_steadiness,You were a bit less steady on your feet this week. Play this to practise standing steady,這週站得比較不穩，玩這個練站穩
-focus_card_rearfoot_heavy,Your last foot check put a bit more weight on the heel. Play this to practise pushing off the front,最近一次健檢腳跟吃力多一點，玩這個練前腳掌出力
+focus_card_rearfoot_heavy,Your last foot pressure check put a bit more weight on the heel. Play this to practise pushing off the front,最近一次足壓檢測腳跟吃力多一點，玩這個練前腳掌出力
 push_body_walk_more,You walked a little less than usual this week. Try a round,這週走得比平常少一點，玩一局練練看
 push_body_rhythm,Your step rhythm was a bit uneven this week. Try a round,這週步伐節奏比較不穩，玩一局練練看
 push_body_left_right,Your left and right feet were a bit uneven this week. Try a round,這週左右腳的力道有點不平均，玩一局練練看
 push_body_steadiness,You were a bit less steady this week. Try a round,這週站得比較不穩，玩一局練練看
-push_body_rearfoot_heavy,Your last foot check put a bit more weight on the heel. Try a round,最近一次健檢腳跟吃力多一點，玩一局練練看
+push_body_rearfoot_heavy,Your last foot pressure check put a bit more weight on the heel. Try a round,最近一次足壓檢測腳跟吃力多一點，玩一局練練看
 mission_why_tooltip,Why this one,為什麼排這個
 care_title,Care Station,銀足照護站
 care_org_line,{} · {} residents,{}・{} 位長輩
@@ -1051,7 +1051,7 @@ data_improve_on,Figures shared with name and account removed,去掉身分後分�
 data_improve_off,Not shared,不分享
 fit_profile_ask,Fill in your birth year and sex to compare with people your age.,填好出生年和性別，就能跟同年齡的人比較。
 fit_profile_done,Done,好了
-overview_foot_last,Last foot check {}: {},最近一次足壓健檢 {}：{}
+overview_foot_last,Last foot pressure check {}: {},最近一次足壓檢測 {}：{}
 range_year,Year,年
 overview_steps_title,Average steps per day,每天平均走幾步
 overview_steps_unit,steps,步
@@ -1080,4 +1080,10 @@ gait_sect_year,One-year trend,一年趨勢
 ask_in_ai_title,Ask SilverSole,想多知道一點？問銀足
 ask_in_ai_more,See all questions,看全部問題
 ai_coach_tag,AI smart coach,AI 智慧教練
-ai_coach_note,Each day the coach sets a foot check and picks three games from your own record: the games you played and your walking and foot checks. Games that helped you come up more often.,每天依你的紀錄（玩過的遊戲、走路紀錄、足壓健檢結果）排一次足壓健檢和三個遊戲，對你有幫助的遊戲之後會多排。
+ai_coach_note,Each day the coach sets the health check (Park morning exercise) and picks three games from your own record: the games you played and your walking and foot pressure. Games that helped you come up more often.,每天依你的紀錄（玩過的遊戲、走路紀錄、足壓檢測結果）排一次健檢（公園晨操）和三個遊戲，對你有幫助的遊戲之後會多排。
+mission_checkup_title,Health check: Park morning exercise,做一次健檢（公園晨操）
+stand_calib_done,The soles are calibrated. Games will go by how you stood this time.,鞋墊校正好了，遊戲會照這次的站姿判斷。
+stand_calib_shaky,You moved quite a bit so the soles were not calibrated. Hold a chair back and try again.,這次身體動得比較多，鞋墊沒有校正。扶著椅背站穩，再做一次就好。
+stand_calib_offset,Your weight leaned to one side so the soles were not calibrated. Stand evenly on both feet and try again.,重心偏一邊比較多，鞋墊沒有校正。兩腳平均踩好，再做一次。
+stand_calib_need_first,The soles are not calibrated yet. Just stand still for one minute.,鞋墊還沒校正，站好一分鐘就好。
+stand_calib_need_again,The soles seem to sit differently now. Stand still for one minute to calibrate again.,鞋墊好像換了位置，再站好一分鐘校正一下。
