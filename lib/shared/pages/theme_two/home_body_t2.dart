@@ -6,7 +6,6 @@ import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/pages/daily_missions_bottom_modal.dart';
 import 'package:silversole/shared/providers/home_data_providers.dart';
-import 'package:silversole/shared/providers/home_tab_provider.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
 import 'package:silversole/shared/widgets/early_access_tag.dart';
@@ -56,10 +55,7 @@ class HomeBodyT2 extends ConsumerWidget {
                   _SectionTitle(icon: 'target', textKey: 'today_mission'),
                   SizedBox(height: 12),
                   _MissionBoard(),
-                  SizedBox(height: 28),
-                  _SectionTitle(icon: 'flag', textKey: 'home_town_title'),
-                  SizedBox(height: 12),
-                  _TownGate(),
+                  // 粗哥小鎮入口拿掉：跟底下「遊戲」分頁重複（user 12/3）。
                 ],
               ),
             ),
@@ -519,13 +515,21 @@ class _MissionBoard extends ConsumerWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                  child: Text(
-                    lines == null
-                        ? 'missions_loading'.tr()
-                        : 'missions_done_count'.tr(
-                            args: ['$done', '${lines.length}'],
-                          ),
-                    style: context.textTheme.titleMedium,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          lines == null
+                              ? 'missions_loading'.tr()
+                              : 'missions_done_count'.tr(
+                                  args: ['$done', '${lines.length}'],
+                                ),
+                          style: context.textTheme.titleMedium,
+                        ),
+                      ),
+                      // user 12/3：每日任務加「AI 智慧教練」牌子。
+                      const AiCoachTag(),
+                    ],
                   ),
                 ),
                 for (var i = 0; i < (lines?.length ?? 0); i++)
@@ -607,83 +611,6 @@ class _Note extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── The gate to the games ─────────────────────────────────────────────────
-
-class _TownGate extends ConsumerWidget {
-  const _TownGate();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.mascot;
-    return AppCard(
-      color: c.gold,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // An arched doorway with a picture of the town in it.
-          Container(
-            width: 120,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(60),
-                topRight: Radius.circular(60),
-                bottomLeft: Radius.circular(14),
-                bottomRight: Radius.circular(14),
-              ),
-              border: Border.all(color: c.line, width: 3),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: AspectRatio(
-              aspectRatio: 984 / 1200,
-              child: Image.asset(
-                'assets/mascot-assets/cards/card_hop.webp',
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'home_town_headline'.tr(),
-                  style: context.textTheme.displaySmall?.copyWith(fontSize: 30),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'home_town_hint'.tr(),
-                  style: context.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 2,
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () => ref
-                        .read(homeTabProvider.notifier)
-                        .select(HomeTabNotifier.games),
-                    child: Text(
-                      'home_town_go'.tr(),
-                      style: context.textTheme.headlineMedium?.copyWith(
-                        fontSize: 22,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ),
           ),
         ],

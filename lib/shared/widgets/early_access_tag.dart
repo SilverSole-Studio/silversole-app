@@ -51,3 +51,50 @@ class EarlyAccessTag extends StatelessWidget {
     ),
   );
 }
+
+/// 「AI 智慧教練」 pill on today's missions (user 2026-12-03), the same shape
+/// as [EarlyAccessTag] in green. Tapping it says plainly how the missions are
+/// picked: from the wearer's own record on this phone, by the app's rules —
+/// no language model is asked.
+class AiCoachTag extends StatelessWidget {
+  const AiCoachTag({super.key});
+
+  static const tagKey = Key('ai-coach-tag');
+
+  static const _fill = Color(0xFFCDE8B5);
+  static const _ink = Color(0xFF1F3A12);
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'ai_coach_tag'.tr(),
+    excludeSemantics: true,
+    child: GestureDetector(
+      key: tagKey,
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showBasicDialog(
+        context,
+        title: 'ai_coach_tag'.tr(),
+        text: 'ai_coach_note'.tr(),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+          color: _fill,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: _ink, width: 1.5),
+        ),
+        child: Text(
+          'ai_coach_tag'.tr(),
+          maxLines: 1,
+          style: const TextStyle(
+            fontSize: 14,
+            height: 1.25,
+            fontWeight: FontWeight.w700,
+            color: _ink,
+          ),
+        ),
+      ),
+    ),
+  );
+}
