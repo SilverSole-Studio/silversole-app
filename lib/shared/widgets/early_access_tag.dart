@@ -54,7 +54,7 @@ class EarlyAccessTag extends StatelessWidget {
 
 /// 「AI 智慧教練」 pill on today's missions (user 2026-12-03), the same shape
 /// as [EarlyAccessTag] in green. Tapping it says plainly how the missions are
-/// picked: from the wearer's own record on this phone, by the app's rules —
+/// picked: from the wearer's own record, by the app's rules —
 /// no language model is asked.
 class AiCoachTag extends StatelessWidget {
   const AiCoachTag({super.key});
