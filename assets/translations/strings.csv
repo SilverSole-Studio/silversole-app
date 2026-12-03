@@ -1075,3 +1075,5 @@ overview_cadence_value,{} /min,{} 步/分
 overview_move_better,Better than {},比{}好一點
 overview_move_same,About the same as {},跟{}差不多
 overview_move_worse,A little weaker than {},比{}弱一點
+gait_hero_steps_year,Average steps on days worn · last 52 weeks,近一年有穿的日子平均步數
+gait_sect_year,One-year trend,一年趨勢

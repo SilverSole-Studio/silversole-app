@@ -76,7 +76,11 @@ class GaitAnalysisPanel extends StatelessWidget {
           if (snapshot.showsWeeklyTrends) ...[
             _GroupLabel(snapshot.chartLabelKey.tr()),
             GaitWeeklyTrendCards(
-              weeks: snapshot.scale == GaitScale.month ? 4 : 12,
+              weeks: switch (snapshot.scale) {
+                GaitScale.month => 4,
+                GaitScale.year => 52,
+                _ => 12,
+              },
             ),
           ],
 
