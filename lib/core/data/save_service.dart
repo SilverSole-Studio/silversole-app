@@ -47,7 +47,10 @@ enum LocalSavableKey {
   personalHead('personal_head'),
   // 健康站校正存檔 per sole (identityKey → record); phone only. See
   // lib/core/ble/sole_calibration.dart.
-  soleCalib('sole_calib');
+  soleCalib('sole_calib'),
+  // 週任務：每天看到做完幾個今日任務、開過的寶箱（等網頁錢包來領金幣）。
+  missionDoneTally('mission_done_tally'),
+  walletGrants('wallet_grants');
 
   const LocalSavableKey(this.value);
 

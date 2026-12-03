@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/pages/daily_missions_bottom_modal.dart';
+import 'package:silversole/core/missions/weekly_missions.dart';
 import 'package:silversole/shared/providers/sole_calibration_provider.dart';
+import 'package:silversole/shared/providers/weekly_missions_provider.dart';
 import 'package:silversole/shared/providers/home_data_providers.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
@@ -56,6 +58,11 @@ class HomeBodyT2 extends ConsumerWidget {
                   _SectionTitle(icon: 'target', textKey: 'today_mission'),
                   SizedBox(height: 12),
                   _MissionBoard(),
+                  // user 12/3：記單日太壓迫，加週任務、做滿開寶箱給金幣。
+                  SizedBox(height: 28),
+                  _SectionTitle(icon: 'calendar', textKey: 'weekly_mission'),
+                  SizedBox(height: 12),
+                  _WeeklyBoard(),
                   // 粗哥小鎮入口拿掉：跟底下「遊戲」分頁重複（user 12/3）。
                 ],
               ),
@@ -407,7 +414,12 @@ class _ExerciseStall extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(exerciseTodayProvider);
+    // 本週運動 (user 12/3：記單日太壓迫): this week's game minutes against the
+    // week's goal, not a daily target.
+    final week = ref.watch(weeklyProgressProvider);
+    final minutes = week.have[WeeklyGoal.minutes] ?? 0;
+    final goal = WeeklyGoal.minutes.need;
+    final reached = minutes >= goal;
     final c = context.mascot;
 
     return AppCard(
@@ -421,7 +433,7 @@ class _ExerciseStall extends ConsumerWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'today_exercise'.tr(),
+                'weekly_exercise'.tr(),
                 style: context.textTheme.titleMedium,
               ),
             ),
@@ -430,14 +442,11 @@ class _ExerciseStall extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                '${today.minutes}',
-                style: context.look.number(46, color: c.ink),
-              ),
+              Text('$minutes', style: context.look.number(46, color: c.ink)),
               const SizedBox(width: 2),
               Flexible(
                 child: Text(
-                  'exercise_goal_unit'.tr(args: ['${today.goal}']),
+                  'exercise_goal_unit'.tr(args: ['$goal']),
                   style: context.look.number(20, color: c.ink),
                   maxLines: 1,
                 ),
@@ -445,13 +454,17 @@ class _ExerciseStall extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
-          MascotProgressBar(value: today.fraction, height: 20, fill: c.gold),
+          MascotProgressBar(
+            value: (minutes / goal).clamp(0.0, 1.0),
+            height: 20,
+            fill: c.gold,
+          ),
           const Spacer(),
           const SizedBox(height: 8),
           Text(
-            today.reached
-                ? 'exercise_reached'.tr()
-                : 'exercise_remaining'.tr(args: ['${today.remaining}']),
+            reached
+                ? 'weekly_exercise_reached'.tr()
+                : 'weekly_exercise_remaining'.tr(args: ['${goal - minutes}']),
             style: _stallNote(context),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -626,6 +639,212 @@ class _Note extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── 週任務：五個目標、三個寶箱 ─────────────────────────────────────────────
+
+/// This week's goals and the three chests of gold along a bar, the weekly
+/// quests of mobile games. A reached chest is opened with a tap; its gold goes
+/// to the games' wallet ([walletGrantsProvider]).
+class _WeeklyBoard extends ConsumerWidget {
+  const _WeeklyBoard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final week = ref.watch(weeklyProgressProvider);
+    final opened = ref.watch(walletGrantsProvider);
+    final c = context.mascot;
+    final done = week.doneGoals;
+    final total = WeeklyGoal.values.length;
+
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'missions_done_count'.tr(args: ['$done', '$total']),
+                  style: context.textTheme.titleMedium,
+                ),
+              ),
+              Text(
+                'weekly_reset_hint'.tr(),
+                style: context.textTheme.bodyMedium?.copyWith(
+                  color: c.inkMuted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          MascotProgressBar(value: done / total, height: 16, fill: c.gold),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (var i = 0; i < weeklyChests.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _Chest(
+                    index: i,
+                    ready: week.openable.contains(i),
+                    opened: opened.has(WalletGrant.chestId(week.week, i)),
+                    left: weeklyChests[i].goals - done,
+                    onOpen: () => _open(context, ref, week, i),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 14),
+          for (final g in WeeklyGoal.values)
+            _GoalLine(goal: g, have: week.have[g] ?? 0),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _open(
+    BuildContext context,
+    WidgetRef ref,
+    WeeklyProgress week,
+    int chest,
+  ) async {
+    final ok = await ref.read(walletGrantsProvider.notifier).open(week, chest);
+    if (!ok || !context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Image.asset('assets/mascot-assets/fx/fx_coin.webp', height: 72),
+        title: Text(
+          'weekly_chest_got_title'.tr(args: ['${weeklyChests[chest].gold}']),
+          textAlign: TextAlign.center,
+        ),
+        content: Text(
+          'weekly_chest_got_body'.tr(),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('friends_got_it'.tr()),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Chest extends StatelessWidget {
+  const _Chest({
+    required this.index,
+    required this.ready,
+    required this.opened,
+    required this.left,
+    required this.onOpen,
+  });
+
+  final int index;
+  final bool ready;
+  final bool opened;
+  final int left;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mascot;
+    final canOpen = ready && !opened;
+    final chest = weeklyChests[index];
+    return Semantics(
+      button: canOpen,
+      child: GestureDetector(
+        onTap: canOpen ? onOpen : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          decoration: BoxDecoration(
+            color: canOpen ? c.gold : (opened ? c.safeSoft : c.card),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: c.line, width: AppPaletteT2.outlineWidth),
+          ),
+          child: Column(
+            children: [
+              Opacity(
+                opacity: ready ? 1 : 0.45,
+                child: TownIcon(opened ? 'coin' : 'gift', size: 34),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'weekly_chest_gold'.tr(args: ['${chest.gold}']),
+                style: context.textTheme.titleSmall?.copyWith(color: c.ink),
+                maxLines: 1,
+              ),
+              Text(
+                opened
+                    ? 'weekly_chest_opened'.tr()
+                    : ready
+                    ? 'weekly_chest_ready'.tr()
+                    : 'weekly_chest_need'.tr(args: ['$left']),
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: c.ink,
+                  fontWeight: canOpen ? FontWeight.w800 : null,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GoalLine extends StatelessWidget {
+  const _GoalLine({required this.goal, required this.have});
+
+  final WeeklyGoal goal;
+  final int have;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mascot;
+    final done = have >= goal.need;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: done ? c.safe : Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: c.line, width: 2.5),
+            ),
+            child: done
+                ? const Icon(Icons.check_rounded, color: Colors.white, size: 22)
+                : null,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              goal.labelKey.tr(args: ['${goal.need}']),
+              style: context.textTheme.titleMedium?.copyWith(
+                color: done ? c.inkMuted : c.ink,
+              ),
+            ),
+          ),
+          Text(
+            '$have／${goal.need}',
+            style: context.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
             ),
           ),
         ],

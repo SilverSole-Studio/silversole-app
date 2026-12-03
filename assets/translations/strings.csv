@@ -1087,3 +1087,19 @@ stand_calib_shaky,You moved quite a bit so the soles were not calibrated. Hold a
 stand_calib_offset,Your weight leaned to one side so the soles were not calibrated. Stand evenly on both feet and try again.,重心偏一邊比較多，鞋墊沒有校正。兩腳平均踩好，再做一次。
 stand_calib_need_first,The soles are not calibrated yet. Just stand still for one minute.,鞋墊還沒校正，站好一分鐘就好。
 stand_calib_need_again,The soles seem to sit differently now. Stand still for one minute to calibrate again.,鞋墊好像換了位置，再站好一分鐘校正一下。
+weekly_mission,This week,本週任務
+weekly_exercise,Exercise this week,本週運動
+weekly_exercise_remaining,{} more min,還差 {} 分鐘
+weekly_exercise_reached,Goal reached this week,這週達標了
+weekly_reset_hint,Starts again on Monday,每週一重新開始
+weekly_goal_minutes,Exercise {} minutes in total,運動累積 {} 分鐘
+weekly_goal_checkups,Do the health check {} times,做 {} 次健檢（公園晨操）
+weekly_goal_missions,Finish {} daily missions,完成 {} 個今日任務
+weekly_goal_variety,Play {} different games,玩 {} 種不同的遊戲
+weekly_goal_foot_check,Do {} foot pressure check,做 {} 次足壓檢測
+weekly_chest_gold,{} gold,{} 金幣
+weekly_chest_ready,Tap to open,點我打開
+weekly_chest_opened,Collected,領到了
+weekly_chest_need,{} more,差 {} 項
+weekly_chest_got_title,+{} gold,＋{} 金幣
+weekly_chest_got_body,The gold is in your wallet. Open any game to see it.,金幣放進你的錢包了，打開遊戲就看得到。
