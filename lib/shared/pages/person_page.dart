@@ -1,3 +1,6 @@
+import 'package:silversole/shared/providers/fitness_providers.dart';
+import 'package:silversole/core/fitness/fitness_types.dart';
+import 'package:silversole/core/fitness/fitness_store.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -140,8 +143,11 @@ class _PersonPageState extends ConsumerState<PersonPage> {
             // Who is signed in: the nickname and avatar from the friends
             // profile; the email only when there is no nickname yet (it lives
             // under the account settings). No account id, no plan code.
+            // 出生年、性別併進這張（user 12/4：不要大卡片、卡片一樣大、業界會整合）：
+            // 名字下面一行摘要，點整張卡打開填寫視窗。
             AppCard(
               tint: true,
+              onTap: () => showFitnessProfileSheet(context),
               child: Row(
                 children: [
                   if (profile != null && hasNickname)
@@ -172,20 +178,34 @@ class _PersonPageState extends ConsumerState<PersonPage> {
                           ),
                   const SizedBox(width: AppSpacing.base),
                   Expanded(
-                    child: Text(
-                      hasNickname
-                          ? nickname
-                          : (user?.email ?? 'not_signed_in'.tr()),
-                      style: context.textTheme.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: AppSpacing.xs,
+                      children: [
+                        Text(
+                          hasNickname
+                              ? nickname
+                              : (user?.email ?? 'not_signed_in'.tr()),
+                          style: context.textTheme.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          _profileLine(ref.watch(fitnessProfileProvider)),
+                          style: context.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  Icon(
+                    LucideIcons.chevronRight,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ],
               ),
             ),
-            // 同齡參考範圍用的出生年與性別：只存在這支手機（12/3 起報告頁第一次會請填）。
-            const AppCard(child: FitnessProfileEditor()),
 
             SettingsGroup(
               title: 'my_insoles'.tr(),
@@ -461,4 +481,14 @@ class _ChoiceCard<T> extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 「1950 年生・女」, or the ask when neither is filled.
+String _profileLine(FitnessProfile p) {
+  final parts = [
+    if (p.birthYear case final y?) 'profile_born'.tr(args: ['$y']),
+    if (p.sex case final s? when s != FitnessSex.undisclosed)
+      fitnessSexLabel(s),
+  ];
+  return parts.isEmpty ? 'profile_fill'.tr() : parts.join('・');
 }

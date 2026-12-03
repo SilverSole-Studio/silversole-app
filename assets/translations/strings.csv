@@ -1103,3 +1103,5 @@ weekly_chest_opened,Collected,領到了
 weekly_chest_need,{} more,差 {} 項
 weekly_chest_got_title,+{} gold,＋{} 金幣
 weekly_chest_got_body,The gold is in your wallet. Open any game to see it.,金幣放進你的錢包了，打開遊戲就看得到。
+profile_born,Born {},{} 年生
+profile_fill,Add birth year and sex,填出生年和性別
