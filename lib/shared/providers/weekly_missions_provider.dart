@@ -130,3 +130,25 @@ final weeklyProgressProvider = Provider<WeeklyProgress>((ref) {
     lastFootCheck: ref.watch(lastFootCheckProvider),
   );
 });
+
+/// 本週運動 (user 12/3：記單日太壓迫): this week's game minutes against the
+/// week's goal, in the shape the home cards used for the day.
+class ExerciseWeek {
+  const ExerciseWeek({required this.minutes});
+
+  final int minutes;
+
+  int get goal => WeeklyGoal.minutes.need;
+
+  int get remaining => (goal - minutes).clamp(0, goal);
+
+  bool get reached => minutes >= goal;
+
+  double get fraction => (minutes / goal).clamp(0.0, 1.0);
+}
+
+final exerciseWeekProvider = Provider<ExerciseWeek>(
+  (ref) => ExerciseWeek(
+    minutes: ref.watch(weeklyProgressProvider).have[WeeklyGoal.minutes] ?? 0,
+  ),
+);

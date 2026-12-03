@@ -139,6 +139,14 @@ class GaitAnalysisPanel extends StatelessWidget {
 /// Says, above everything else, that the figures are an example: the app does
 /// not measure gait yet. Tinted with the data-orange the sample-clip menu uses,
 /// so "sample" reads the same everywhere.
+/// The "this is a demo" line, for the overview tab.
+class GaitDemoBanner extends StatelessWidget {
+  const GaitDemoBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) => const _SampleBanner();
+}
+
 class _SampleBanner extends StatelessWidget {
   const _SampleBanner({this.beta = false});
 

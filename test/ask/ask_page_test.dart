@@ -21,7 +21,10 @@ Future<void> _pump(WidgetTester tester, Widget home, {ThemeData? theme}) async {
     File('assets/ask/qa_bank.json').readAsStringSync(),
   );
   final router = GoRouter(
-    routes: [GoRoute(path: '/', builder: (_, _) => home), askRoute()],
+    routes: [
+      GoRoute(path: '/', builder: (_, _) => home),
+      askRoute(),
+    ],
   );
   await EasyLocalization.ensureInitialized();
   await tester.runAsync(
@@ -110,7 +113,11 @@ void main() {
     tester,
   ) async {
     await _pump(tester, const AnalyticsPage());
-    await tester.tap(find.text('問銀足'));
+    final inCard = find.text('看全部問題');
+    final entry = inCard.evaluate().isNotEmpty ? inCard : find.text('問銀足');
+    await tester.ensureVisible(entry);
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
   });

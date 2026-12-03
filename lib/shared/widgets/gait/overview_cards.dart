@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:silversole/core/gait/mobility_grade.dart';
+import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/gait/overview_period.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/widgets/theme_two/mascot_card.dart';
@@ -21,7 +22,7 @@ class OverviewStepsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = context.mascot.inkMuted;
+    final muted = _pal(context).inkMuted;
     final avg = summary.avgSteps;
     return MascotCard(
       key: cardKey,
@@ -43,7 +44,7 @@ class OverviewStepsCard extends StatelessWidget {
                     text: NumberFormat.decimalPattern().format(avg),
                     style: context.textTheme.displaySmall?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: context.mascot.ink,
+                      color: _pal(context).ink,
                     ),
                   ),
                   TextSpan(
@@ -123,7 +124,7 @@ class _StepsBarsState extends State<_StepsBars> {
       OverviewRange.year => 14.0,
     };
     final fmt = NumberFormat.decimalPattern();
-    final ink = context.mascot.ink;
+    final ink = _pal(context).ink;
     return BarChart(
       BarChartData(
         minY: 0,
@@ -136,14 +137,14 @@ class _StepsBarsState extends State<_StepsBars> {
           drawVerticalLine: false,
           horizontalInterval: maxY / 2,
           getDrawingHorizontalLine: (_) =>
-              FlLine(color: context.mascot.inkFaint, strokeWidth: 1),
+              FlLine(color: _pal(context).inkFaint, strokeWidth: 1),
         ),
         extraLinesData: ExtraLinesData(
           horizontalLines: [
             if (summary.avgSteps case final avg?)
               HorizontalLine(
                 y: avg.toDouble(),
-                color: context.mascot.goldDeep,
+                color: _pal(context).goldDeep,
                 strokeWidth: 2,
                 dashArray: const [6, 4],
               ),
@@ -213,7 +214,7 @@ class _StepsBarsState extends State<_StepsBars> {
               return BarTooltipItem(
                 '$when\n$value',
                 TextStyle(
-                  color: context.mascot.card,
+                  color: _pal(context).card,
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
                 ),
@@ -231,8 +232,8 @@ class _StepsBarsState extends State<_StepsBars> {
                   toY: (bars[i].steps ?? 0).toDouble(),
                   // 最後一根（今天／這週／這個月）用金色標出來。
                   color: i == bars.length - 1
-                      ? context.mascot.gold
-                      : context.mascot.safe,
+                      ? _pal(context).gold
+                      : _pal(context).safe,
                   width: width,
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(width / 3),
@@ -264,7 +265,7 @@ class OverviewMetricsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = context.mascot.inkMuted;
+    final muted = _pal(context).inkMuted;
     return MascotCard(
       key: cardKey,
       child: Column(
@@ -321,9 +322,9 @@ class _MetricLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, icon) = switch (move) {
-      OverviewMove.better => (context.mascot.safe, Icons.arrow_circle_up),
-      OverviewMove.worse => (context.mascot.flame, Icons.error_outline),
-      _ => (context.mascot.inkMuted, Icons.remove_circle_outline),
+      OverviewMove.better => (_pal(context).safe, Icons.arrow_circle_up),
+      OverviewMove.worse => (_pal(context).flame, Icons.error_outline),
+      _ => (_pal(context).inkMuted, Icons.remove_circle_outline),
     };
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,7 +343,7 @@ class _MetricLine extends StatelessWidget {
                       child: Text(
                         'overview_move_${move!.name}'.tr(args: [prev]),
                         style: context.textTheme.bodyMedium?.copyWith(
-                          color: context.mascot.ink,
+                          color: _pal(context).ink,
                         ),
                       ),
                     ),
@@ -360,4 +361,49 @@ class _MetricLine extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The colours these cards use: the mascot look's own, or the same roles
+/// taken from the colour scheme in the other looks (user 12/4：每個外觀都要
+/// 對齊), so the cards read in the dark looks too.
+class _Pal {
+  const _Pal({
+    required this.ink,
+    required this.inkMuted,
+    required this.inkFaint,
+    required this.card,
+    required this.gold,
+    required this.goldDeep,
+    required this.safe,
+    required this.flame,
+  });
+
+  final Color ink, inkMuted, inkFaint, card, gold, goldDeep, safe, flame;
+}
+
+_Pal _pal(BuildContext context) {
+  final m = Theme.of(context).extension<MascotColors>();
+  if (m != null) {
+    return _Pal(
+      ink: m.ink,
+      inkMuted: m.inkMuted,
+      inkFaint: m.inkFaint,
+      card: m.card,
+      gold: m.gold,
+      goldDeep: m.goldDeep,
+      safe: m.safe,
+      flame: m.flame,
+    );
+  }
+  final s = Theme.of(context).colorScheme;
+  return _Pal(
+    ink: s.onSurface,
+    inkMuted: s.onSurfaceVariant,
+    inkFaint: s.outlineVariant,
+    card: s.surface,
+    gold: s.primary,
+    goldDeep: s.tertiary,
+    safe: s.primary.withValues(alpha: 0.45),
+    flame: s.error,
+  );
 }

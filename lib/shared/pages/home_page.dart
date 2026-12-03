@@ -16,6 +16,7 @@ import 'package:silversole/shared/pages/theme_c/home_body_c.dart';
 import 'package:silversole/shared/pages/theme_two/analytics_page_t2.dart';
 import 'package:silversole/shared/pages/theme_two/home_body_t2.dart';
 import 'package:silversole/shared/pages/theme_two/map_page_t2.dart';
+import 'package:silversole/shared/providers/sole_calibration_provider.dart';
 import 'package:silversole/shared/providers/home_tab_provider.dart';
 import 'package:silversole/shared/providers/theme_variant_provider.dart';
 import 'package:silversole/shared/widgets/app_navigation_bar.dart';
@@ -94,6 +95,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     // Each theme owns its own home implementation; the rest of the tabs are
     // shared until they get a mascot version too.
+    // Watches the soles' calibration while the app is open, in every look
+    // (user 12/3：第一次＋讀數怪才叫).
+    ref.watch(soleDriftWatcherProvider);
     final variant = ref.watch(themeVariantProvider);
     final isMascot = variant == AppThemeVariant.mascot;
     final pages = [
