@@ -35,6 +35,9 @@ Future<AiMissionsConsent?> askAiConsent(
   if (agreed == null) return null;
   final answer = agreed ? AiMissionsConsent.yes : AiMissionsConsent.no;
   await ref.read(aiMissionsConsentProvider.notifier).set(answer);
+  // "Disagree" takes the data-improvement tick with it (user 12/3：按不同意
+  // 就一起取消); it can still be turned on alone in Settings.
+  if (!agreed) await ref.read(dataImproveConsentProvider.notifier).set(false);
   return answer;
 }
 

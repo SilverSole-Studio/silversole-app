@@ -225,8 +225,25 @@ void main() {
       await tester.ensureVisible(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.tap(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.pumpAndSettle();
+      // Ticking data improvement and then not agreeing takes the tick back.
+      await tester.ensureVisible(find.byKey(const Key('ai_consent_improve')));
+      await tester.tap(find.byKey(const Key('ai_consent_improve')));
+      await tester.pumpAndSettle();
+      expect(
+        (await SharedPreferences.getInstance()).getString(
+          LocalSavableKey.dataImproveConsent.value,
+        ),
+        'yes',
+      );
+      await tester.ensureVisible(find.byKey(const Key('ai_consent_no')));
       await tester.tap(find.byKey(const Key('ai_consent_no')));
       await tester.pumpAndSettle();
+      expect(
+        (await SharedPreferences.getInstance()).getString(
+          LocalSavableKey.dataImproveConsent.value,
+        ),
+        'no',
+      );
       expect(shown(), _fallbackSentence);
       expect(find.byKey(AiWeeklyCardBody.inviteKey), findsNothing);
       expect(
