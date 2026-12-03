@@ -307,8 +307,16 @@ void main() {
         final container = containerFor(devMode: false);
         await openPressureTab(tester, page, container, stream: null);
 
-        expect(find.text('No insole connected'), findsNWidgets(2));
-        expect(find.textContaining('%'), findsNothing);
+        if (name == 'mascot') {
+          // 2026-12-03：mascot 版沒資料時自動播示範，並標明是示範。
+          expect(
+            find.text('Demo — your own map appears once your insoles connect'),
+            findsOneWidget,
+          );
+        } else {
+          expect(find.text('No insole connected'), findsNWidgets(2));
+          expect(find.textContaining('%'), findsNothing);
+        }
       });
 
       testWidgets('$name: a streaming insole with no load shows the hint', (

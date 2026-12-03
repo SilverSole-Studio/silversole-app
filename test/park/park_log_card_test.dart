@@ -228,6 +228,8 @@ void main() {
 
     // Tapping the card opens the park game.
     await mount(AppThemeVariant.values.first, const ParkLog());
+    await tester.ensureVisible(find.byType(ParkLogCard));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(ParkLogCard));
     await tester.pumpAndSettle();
     expect(find.textContaining('game/park/'), findsOneWidget);

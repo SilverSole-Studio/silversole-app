@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:silversole/shared/providers/dev_tools_provider.dart';
 import 'package:silversole/core/theme/theme.dart';
@@ -19,6 +21,12 @@ import 'package:silversole/shared/widgets/ask/ask_entry_card.dart';
 import 'package:silversole/shared/widgets/park/park_log_card.dart';
 import 'package:silversole/shared/widgets/foot_pressure_heatmap.dart';
 import 'package:silversole/shared/widgets/gait/gait_panel_t2.dart';
+import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
+import 'package:silversole/shared/widgets/gait/mobility_card_view.dart';
+import 'package:silversole/shared/models/mobility_card.dart';
+import 'package:silversole/shared/pages/theme_two/home_body_t2.dart';
+import 'package:silversole/shared/providers/fitness_providers.dart';
+import 'package:silversole/shared/widgets/fitness/fitness_profile_editor.dart';
 import 'package:silversole/shared/widgets/gait/gait_raw_record_button.dart';
 import 'package:silversole/shared/widgets/pressure_demo_scope.dart';
 import 'package:silversole/shared/widgets/pressure_readouts.dart';
@@ -41,8 +49,34 @@ class AnalyticsPageT2 extends ConsumerStatefulWidget {
 }
 
 class _AnalyticsPageT2State extends ConsumerState<AnalyticsPageT2> {
-  bool _showPressure = false;
+  /// 0 總覽、1 活力步態、2 足壓分佈（user 2026-12-03：分三個，總覽放 AI 白話）。
+  int _tab = 0;
   GaitScale _scale = GaitScale.week;
+
+  /// The birth-year prompt is shown at most once per app run.
+  static bool _profileAsked = false;
+
+  static final bool _inWidgetTest =
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askProfile());
+  }
+
+  /// 2026-12-03 user：同齡參考範圍一開始分析就要拿。報告頁第一次打開時，
+  /// 出生年和性別都沒填就請填（性別可選「不想說」，選了就不再問）。
+  Future<void> _askProfile() async {
+    // Widget tests run with an empty profile; the prompt would cover every page.
+    if (_profileAsked || _inWidgetTest) return;
+    await ref.read(fitnessProfileProvider.notifier).ready;
+    if (!mounted) return;
+    final p = ref.read(fitnessProfileProvider);
+    if (p.birthYear != null || p.sex != null) return;
+    _profileAsked = true;
+    await showFitnessProfileSheet(context, ask: true);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,12 +112,18 @@ class _AnalyticsPageT2State extends ConsumerState<AnalyticsPageT2> {
               ),
               const SizedBox(height: 14),
               _Segmented(
-                labels: ['vitality_gait'.tr(), 'pressure_distribution'.tr()],
-                selected: _showPressure ? 1 : 0,
-                onSelected: (i) => setState(() => _showPressure = i == 1),
+                labels: [
+                  'report_overview'.tr(),
+                  'vitality_gait'.tr(),
+                  'pressure_distribution'.tr(),
+                ],
+                selected: _tab,
+                onSelected: (i) => setState(() => _tab = i),
               ),
               const SizedBox(height: 10),
-              if (_showPressure) ...[
+              if (_tab == 0) ...[
+                const _Overview(),
+              ] else if (_tab == 2) ...[
                 // 2026-12-03 user：足壓只要一雙腳，不分左腳／右腳／雙腳。
                 const _PressurePanel(feet: FootView.both),
               ] else ...[
@@ -100,23 +140,47 @@ class _AnalyticsPageT2State extends ConsumerState<AnalyticsPageT2> {
                   const GaitRawRecordButton(),
                   const SizedBox(height: 14),
                 ],
-                const ParkLogCard(),
-                const SizedBox(height: 14),
-                const AskEntryCard(),
-                const SizedBox(height: 14),
-                if (ref.watch(coachCardProvider).value case final coach?) ...[
-                  CoachCardViewT2(data: coach),
-                  const SizedBox(height: 14),
-                ],
+                // AI 白話與三個狀態搬到「總覽」，這裡只留細節。
                 GaitAnalysisPanelT2(
                   snapshot: ref.watch(gaitViewSnapshotProvider(_scale)),
-                  mobility: ref.watch(mobilityCardProvider),
+                  demo: ref.watch(gaitIsDemoProvider),
                 ),
               ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+// ── Overview ──────────────────────────────────────────────────────────────
+
+/// 總覽：步態和足壓合起來看。AI 白話一句、走路量／步伐節奏／左右平衡、
+/// 最近一次足壓健檢與開始健檢、晨操紀錄、AI 教練。數字細節在另外兩頁。
+class _Overview extends ConsumerWidget {
+  const _Overview();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mobility = ref.watch(mobilityCardProvider);
+    final demo = ref.watch(gaitIsDemoProvider);
+    final coach = ref.watch(coachCardProvider).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        if (demo) const GaitDemoBannerT2(),
+        if (mobility case final MobilityGraded card)
+          MascotCard(child: AiWeeklyCardBody(mobility: card, mascot: true)),
+        if (mobility case final card?)
+          MascotCard(child: MobilityCardView(card: card)),
+        const FootCheckCardT2(),
+        const ParkLogCard(),
+        if (coach != null) CoachCardViewT2(data: coach),
+        // 問銀足（固定題庫、不用 AI）：user 12/3「可以一樣在總覽」。
+        const AskEntryCard(),
+      ],
     );
   }
 }

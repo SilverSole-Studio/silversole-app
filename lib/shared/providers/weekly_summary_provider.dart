@@ -136,7 +136,7 @@ final weeklyTrendsProvider = Provider.autoDispose.family<List<TrendCard>, int>((
 ) {
   if (!ref.watch(realGaitEnabledProvider)) return const [];
   return weeklyTrends(
-    ref.watch(gaitHistoryProvider),
+    ref.watch(gaitShownHistoryProvider),
     today: clock.now(),
     weeks: weeks,
   );

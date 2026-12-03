@@ -23,7 +23,16 @@ import 'package:silversole/shared/widgets/theme_two/mascot_card.dart';
 /// which opens with a banner that says so and cannot be dismissed, or the
 /// wearer's own figures.
 class GaitAnalysisPanelT2 extends StatelessWidget {
-  const GaitAnalysisPanelT2({super.key, required this.snapshot, this.mobility});
+  const GaitAnalysisPanelT2({
+    super.key,
+    required this.snapshot,
+    this.mobility,
+    this.demo = false,
+  });
+
+  /// Made-up demo days (no day on record yet): the banner says so instead of
+  /// "still being tuned".
+  final bool demo;
 
   /// The "sample data" banner, for tests.
   static const sampleBannerKey = Key('gait-sample-banner-t2');
@@ -53,7 +62,7 @@ class GaitAnalysisPanelT2 extends StatelessWidget {
         // beside it.
         if (mobility case final MobilityGraded card)
           MascotCard(child: AiWeeklyCardBody(mobility: card, mascot: true)),
-        _SampleBanner(beta: !snapshot.isSample),
+        _SampleBanner(beta: !snapshot.isSample && !demo),
         if (mobility case final card?)
           MascotCard(child: MobilityCardView(card: card)),
         if (snapshot.isPending)
@@ -159,6 +168,14 @@ class _SampleBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The "this is a demo" line, for the overview tab.
+class GaitDemoBannerT2 extends StatelessWidget {
+  const GaitDemoBannerT2({super.key});
+
+  @override
+  Widget build(BuildContext context) => const _SampleBanner();
 }
 
 /// Shown instead of the figures while a scale has too few days behind it.

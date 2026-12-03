@@ -143,6 +143,7 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
                 GaitAnalysisPanel(
                   snapshot: ref.watch(gaitViewSnapshotProvider(_scale)),
                   mobility: ref.watch(mobilityCardProvider),
+                  demo: ref.watch(gaitIsDemoProvider),
                 ),
               ],
             ],

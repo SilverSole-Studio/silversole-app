@@ -106,6 +106,9 @@ void main() {
     // Developer mode on: both come back.
     await container.read(settingsProvider.notifier).setFirmwareDevMode(true);
     await tester.pumpAndSettle();
+    // The mascot report opens on 總覽; the record button is under 活力步態.
+    await tester.tap(find.text('活力步態'));
+    await tester.pumpAndSettle();
     expect(find.byType(GaitRawRecordButton), findsOneWidget);
     page.value = const SubscriptionPage();
     await tester.pumpAndSettle();

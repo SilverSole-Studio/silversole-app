@@ -27,6 +27,8 @@ enum LocalSavableKey {
   // any more (see AiMissionsConsentNotifier).
   aiMissionsConsent('ai_missions_consent'),
   aiFeaturesConsent('ai_features_consent'),
+  // 2026-12-03：去識別化後用於改進分析與同齡參考範圍（另外勾，可關）。
+  dataImproveConsent('data_improve_consent'),
   weeklyGaitSummary('weekly_gait_summary'),
   fakeSubscription('fake_subscription'),
   diamondExercise('diamond_exercise'),

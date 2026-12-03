@@ -27,7 +27,16 @@ import 'package:silversole/shared/widgets/section_card.dart';
 /// wearer's own figures. Every metric carries an ⓘ that explains what it is and
 /// what it cannot tell you.
 class GaitAnalysisPanel extends StatelessWidget {
-  const GaitAnalysisPanel({super.key, required this.snapshot, this.mobility});
+  const GaitAnalysisPanel({
+    super.key,
+    required this.snapshot,
+    this.mobility,
+    this.demo = false,
+  });
+
+  /// Made-up demo days (no day on record yet): the banner says so instead of
+  /// "still being tuned".
+  final bool demo;
 
   /// The "sample data" banner, for tests.
   static const sampleBannerKey = Key('gait-sample-banner');
@@ -56,7 +65,7 @@ class GaitAnalysisPanel extends StatelessWidget {
         // so, and the sample page has no week to talk about).
         if (mobility case final MobilityGraded card)
           SectionCard(child: AiWeeklyCardBody(mobility: card)),
-        _SampleBanner(beta: !snapshot.isSample),
+        _SampleBanner(beta: !snapshot.isSample && !demo),
         if (mobility case final card?)
           SectionCard(child: MobilityCardView(card: card)),
         if (snapshot.isPending)

@@ -5,15 +5,22 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/providers/ai_missions_provider.dart';
+import 'package:silversole/shared/providers/data_improve_consent_provider.dart';
 
 /// Shows the AI consent page full screen. True for 同意, false for 不同意,
 /// null when it is closed some other way (the close button, the back key):
 /// that is no answer, so the caller asks again next time.
 Future<bool?> showAiConsentPage(BuildContext context) {
+  // The root navigator can sit above the caller's ProviderScope; hand the
+  // page the caller's container so its optional tick can read and save.
+  final container = ProviderScope.containerOf(context, listen: false);
   return Navigator.of(context, rootNavigator: true).push<bool>(
     MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) => const AiConsentPage(),
+      builder: (_) => UncontrolledProviderScope(
+        container: container,
+        child: const AiConsentPage(),
+      ),
     ),
   );
 }
@@ -134,6 +141,11 @@ class AiConsentPage extends StatelessWidget {
                         style: context.textTheme.bodyLarge,
                       ),
                     ),
+                    // 2026-12-03 user：資料改進另外勾，預設不勾，不影響上面的同意。
+                    _Section(
+                      title: 'ai_consent_sec_improve'.tr(),
+                      child: const _ImproveCheck(),
+                    ),
                   ],
                 ),
               ),
@@ -170,6 +182,29 @@ class AiConsentPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The separate, optional tick for using de-identified figures to improve the
+/// analysis. Saved as soon as it changes, whichever button is pressed after.
+class _ImproveCheck extends ConsumerWidget {
+  const _ImproveCheck();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(dataImproveConsentProvider).value ?? false;
+    return CheckboxListTile(
+      key: const Key('ai_consent_improve'),
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: on,
+      onChanged: (v) =>
+          ref.read(dataImproveConsentProvider.notifier).set(v ?? false),
+      title: Text(
+        'ai_consent_improve'.tr(),
+        style: context.textTheme.bodyLarge,
       ),
     );
   }

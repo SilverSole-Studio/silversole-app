@@ -28,21 +28,8 @@ class FitnessProfileEditor extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSpacing.md,
       children: [
-        Row(
-          spacing: AppSpacing.sm,
-          children: [
-            Text(
-              'fit_profile_title'.tr(),
-              style: context.textTheme.titleMedium,
-            ),
-            Text(
-              'fit_profile_optional'.tr(),
-              style: context.textTheme.bodyMedium?.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
+        // 2026-12-03 user：同齡參考範圍一開始就要填（不再標「選填」；性別可選「不想說」）。
+        Text('fit_profile_title'.tr(), style: context.textTheme.titleMedium),
         DropdownMenu<int?>(
           // Rebuilt when the saved value arrives or changes.
           key: ValueKey(profile.birthYear),
@@ -94,20 +81,42 @@ class FitnessProfileEditor extends ConsumerWidget {
   }
 }
 
-/// The editor in a bottom sheet.
-Future<void> showFitnessProfileSheet(BuildContext context) {
+/// The editor in a bottom sheet. With [ask], it is the first-time prompt on
+/// the report page: a line saying why, and a 好了 button.
+Future<void> showFitnessProfileSheet(BuildContext context, {bool ask = false}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => const SafeArea(
+    builder: (sheetContext) => SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
+        padding: const EdgeInsets.fromLTRB(
           AppSpacing.base,
           AppSpacing.base,
           AppSpacing.base,
           AppSpacing.xl,
         ),
-        child: FitnessProfileEditor(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.md,
+          children: [
+            if (ask)
+              Text(
+                'fit_profile_ask'.tr(),
+                style: sheetContext.textTheme.titleMedium,
+              ),
+            const FitnessProfileEditor(),
+            if (ask)
+              FilledButton(
+                key: const Key('fit_profile_done'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                child: Text('fit_profile_done'.tr()),
+              ),
+          ],
+        ),
       ),
     ),
   );

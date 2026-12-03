@@ -31,6 +31,7 @@ import 'package:silversole/shared/widgets/privacy_policy_link.dart';
 import 'package:silversole/shared/widgets/reminder_settings_rows.dart';
 import 'package:silversole/shared/widgets/settings_row.dart';
 import 'package:silversole/shared/widgets/fitness/fitness_profile_editor.dart';
+import 'package:silversole/shared/providers/data_improve_consent_provider.dart';
 
 import '../../core/error/result.dart';
 import '../providers/auth_provider.dart';
@@ -183,8 +184,9 @@ class _PersonPageState extends ConsumerState<PersonPage> {
                 ],
               ),
             ),
-            // 同齡參考範圍用的出生年與性別：選填，只存在這支手機。
+            // 同齡參考範圍用的出生年與性別：只存在這支手機（12/3 起報告頁第一次會請填）。
             const AppCard(child: FitnessProfileEditor()),
+
             SettingsGroup(
               title: 'my_insoles'.tr(),
               children: [
@@ -316,6 +318,7 @@ class _PersonPageState extends ConsumerState<PersonPage> {
                 const ReminderSettingsRows(),
                 if (ref.watch(aiMissionsEnabledProvider))
                   const _AiFeaturesRow(),
+                const _DataImproveRow(),
                 SettingsRow(
                   icon: LucideIcons.shieldCheck,
                   title: 'privacy_policy'.tr(),
@@ -385,6 +388,30 @@ class _AiFeaturesRow extends ConsumerWidget {
         key: const Key('ai_features_switch'),
         value: on,
         onChanged: consent == null ? null : toggle,
+      ),
+    );
+  }
+}
+
+/// 2026-12-03 user：資料去識別化後用來改進分析、建立同齡參考範圍；
+/// 另外勾、預設不勾、可隨時關。
+class _DataImproveRow extends ConsumerWidget {
+  const _DataImproveRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(dataImproveConsentProvider).value;
+    void toggle(bool value) =>
+        ref.read(dataImproveConsentProvider.notifier).set(value);
+    return SettingsRow(
+      icon: LucideIcons.chartLine,
+      title: 'data_improve_title'.tr(),
+      subtitle: ((on ?? false) ? 'data_improve_on' : 'data_improve_off').tr(),
+      onTap: on == null ? null : () => toggle(!on),
+      trailing: Switch(
+        key: const Key('data_improve_switch'),
+        value: on ?? false,
+        onChanged: on == null ? null : toggle,
       ),
     );
   }

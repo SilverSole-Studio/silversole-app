@@ -119,6 +119,9 @@ void main() {
     tester,
   ) async {
     await _pump(tester, const AnalyticsPageT2(), theme: appThemeT2());
+    // 總覽 is taller now; scroll the entry into view first.
+    await tester.ensureVisible(find.text('問銀足'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('問銀足'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);

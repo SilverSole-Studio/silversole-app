@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:silversole/core/fitness/fitness_store.dart';
@@ -6,16 +8,26 @@ import 'package:silversole/core/fitness/norms.dart';
 
 /// Birth year and sex, optional, kept on the phone only.
 class FitnessProfileNotifier extends Notifier<FitnessProfile> {
+  Completer<void> _ready = Completer<void>();
+
+  /// Completes once the saved profile has been read.
+  Future<void> get ready => _ready.future;
+
   @override
   FitnessProfile build() {
+    _ready = Completer<void>();
     _load();
     return FitnessProfile.empty;
   }
 
   Future<void> _load() async {
-    final loaded = await loadFitnessProfile();
-    if (!ref.mounted) return;
-    state = loaded;
+    try {
+      final loaded = await loadFitnessProfile();
+      if (!ref.mounted) return;
+      state = loaded;
+    } finally {
+      if (!_ready.isCompleted) _ready.complete();
+    }
   }
 
   Future<void> setBirthYear(int? year) async {

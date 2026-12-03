@@ -13,9 +13,14 @@ import 'package:silversole/shared/widgets/gait/gait_panel_t2.dart';
 import 'package:silversole/shared/widgets/gait/mobility_card_view.dart';
 import 'helpers/translations.dart';
 
-class _NoHistory extends GaitHistoryNotifier {
+/// One worn day, no steps yet: enough to leave the demo page (which shows
+/// while the history is empty) but far from a graded week.
+class _OneDay extends GaitHistoryNotifier {
   @override
-  Map<String, DailyGait> build() => const {};
+  Map<String, DailyGait> build() {
+    final key = gaitDateKey(DateTime.now());
+    return {key: DailyGait(date: key)};
+  }
 }
 
 void main() {
@@ -49,7 +54,7 @@ void main() {
                   key: ValueKey(on),
                   overrides: [
                     realGaitEnabledProvider.overrideWithValue(on),
-                    gaitHistoryProvider.overrideWith(_NoHistory.new),
+                    gaitHistoryProvider.overrideWith(_OneDay.new),
                   ],
                   child: SingleChildScrollView(
                     child: Consumer(
@@ -89,7 +94,7 @@ void main() {
     expect(find.byKey(MobilityCardView.cardKey), findsNothing);
     expect(find.text('Mobility'), findsNothing);
 
-    // Real mode with no history: one card per panel, both still collecting.
+    // Real mode with one day on record: one card per panel, both still collecting.
     enabled.value = true;
     await tester.pumpAndSettle();
     expect(find.byKey(GaitAnalysisPanel.sampleBannerKey), findsNothing);
