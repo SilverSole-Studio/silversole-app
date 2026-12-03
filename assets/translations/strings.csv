@@ -1051,3 +1051,27 @@ data_improve_on,Figures shared with name and account removed,去掉身分後分�
 data_improve_off,Not shared,不分享
 fit_profile_ask,Fill in your birth year and sex to compare with people your age.,填好出生年和性別，就能跟同年齡的人比較。
 fit_profile_done,Done,好了
+overview_foot_last,Last foot check {}: {},最近一次足壓健檢 {}：{}
+range_year,Year,年
+overview_steps_title,Average steps per day,每天平均走幾步
+overview_steps_unit,steps,步
+overview_steps_more,Versus {}: {}% more steps,比{}多走 {}%
+overview_steps_less,Versus {}: {}% fewer steps,比{}少走 {}%
+overview_steps_same,About the same as {},跟{}差不多
+overview_worn_days,Worn on {} days in this range,這段期間穿鞋墊走了 {} 天
+overview_no_data,No walking recorded in this range yet,這段期間還沒有走路紀錄
+overview_prev_week,the 7 days before,前 7 天
+overview_prev_month,the 30 days before,前 30 天
+overview_prev_quarter,the 90 days before,前 90 天
+overview_prev_year,the year before,前一年
+overview_bars_hint_week,Each bar is a day. Dashed line is your average. Tap a bar for its number,一根是一天，虛線是平均，點長條看數字
+overview_bars_hint_month,Each bar is a day. Dashed line is your average. Tap a bar for its number,一根是一天，虛線是平均，點長條看數字
+overview_bars_hint_quarter,Each bar is a week. Dashed line is your average. Tap a bar for its number,一根是一週，虛線是平均，點長條看數字
+overview_bars_hint_year,Each bar is a month. Dashed line is your average. Tap a bar for its number,一根一個月，虛線是平均，點長條看數字
+overview_week_of,Week of {},{} 那週
+overview_bar_none,Not worn,沒有穿
+overview_metrics_title,How you walk,走路狀況
+overview_cadence_value,{} /min,{} 步/分
+overview_move_better,Better than {},比{}好一點
+overview_move_same,About the same as {},跟{}差不多
+overview_move_worse,A little weaker than {},比{}弱一點

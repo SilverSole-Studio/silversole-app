@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:silversole/core/gait/daily_gait.dart';
 
-/// Twelve weeks of made-up walking for the gait tab's demo page, shown while
+/// A year of made-up walking for the gait tab's demo page, shown while
 /// the wearer has no day on record yet (user 2026-12-03：沒資料時放示範用的).
 ///
 /// It goes through the same pipeline as real days, so the demo draws exactly
@@ -13,14 +13,17 @@ import 'package:silversole/core/gait/daily_gait.dart';
 Map<String, DailyGait> demoGaitHistory(DateTime today) {
   final out = <String, DailyGait>{};
   final day0 = DateTime(today.year, today.month, today.day);
-  for (var back = 83; back >= 0; back--) {
+  for (var back = 364; back >= 0; back--) {
     // Six worn days a week, so this week already has a grade.
     if (back % 7 == 5) continue;
     final rnd = Random(1000 + back);
     final date = day0.subtract(Duration(days: back));
     // A little more walking in the last few weeks, so the cards have a story.
     final trend = back < 21 ? 600 : 0;
-    final steps = 4200 + trend + rnd.nextInt(1400);
+    // Before the last twelve weeks, a slow climb over the year, so the year
+    // chart has a story too (user 12/3：總覽要有年).
+    final year = back >= 84 ? -((back - 84) * 700 ~/ 280) : 0;
+    final steps = 4200 + trend + year + rnd.nextInt(1400);
     final cadence = 100 + rnd.nextInt(8); // steps per minute
     final walkingMs = (steps / cadence * 60000).round();
     final strideMs = (120000 / cadence).round(); // one stride = two steps

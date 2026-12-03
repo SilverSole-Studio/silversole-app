@@ -22,9 +22,11 @@ import 'package:silversole/shared/widgets/park/park_log_card.dart';
 import 'package:silversole/shared/widgets/foot_pressure_heatmap.dart';
 import 'package:silversole/shared/widgets/gait/gait_panel_t2.dart';
 import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
-import 'package:silversole/shared/widgets/gait/mobility_card_view.dart';
+import 'package:silversole/core/gait/overview_period.dart';
+import 'package:silversole/shared/providers/overview_provider.dart';
+import 'package:silversole/shared/widgets/gait/overview_cards.dart';
 import 'package:silversole/shared/models/mobility_card.dart';
-import 'package:silversole/shared/pages/theme_two/home_body_t2.dart';
+import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/providers/fitness_providers.dart';
 import 'package:silversole/shared/widgets/fitness/fitness_profile_editor.dart';
 import 'package:silversole/shared/widgets/gait/gait_raw_record_button.dart';
@@ -52,6 +54,7 @@ class _AnalyticsPageT2State extends ConsumerState<AnalyticsPageT2> {
   /// 0 總覽、1 活力步態、2 足壓分佈（user 2026-12-03：分三個，總覽放 AI 白話）。
   int _tab = 0;
   GaitScale _scale = GaitScale.week;
+  OverviewRange _range = OverviewRange.week;
 
   /// The birth-year prompt is shown at most once per app run.
   static bool _profileAsked = false;
@@ -122,7 +125,10 @@ class _AnalyticsPageT2State extends ConsumerState<AnalyticsPageT2> {
               ),
               const SizedBox(height: 10),
               if (_tab == 0) ...[
-                const _Overview(),
+                _Overview(
+                  range: _range,
+                  onRange: (r) => setState(() => _range = r),
+                ),
               ] else if (_tab == 2) ...[
                 // 2026-12-03 user：足壓只要一雙腳，不分左腳／右腳／雙腳。
                 const _PressurePanel(feet: FootView.both),
@@ -159,13 +165,17 @@ class _AnalyticsPageT2State extends ConsumerState<AnalyticsPageT2> {
 /// 總覽：步態和足壓合起來看。AI 白話一句、走路量／步伐節奏／左右平衡、
 /// 最近一次足壓健檢與開始健檢、晨操紀錄、AI 教練。數字細節在另外兩頁。
 class _Overview extends ConsumerWidget {
-  const _Overview();
+  const _Overview({required this.range, required this.onRange});
+
+  final OverviewRange range;
+  final ValueChanged<OverviewRange> onRange;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mobility = ref.watch(mobilityCardProvider);
     final demo = ref.watch(gaitIsDemoProvider);
     final coach = ref.watch(coachCardProvider).value;
+    final summary = ref.watch(overviewSummaryProvider(range));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
@@ -173,14 +183,53 @@ class _Overview extends ConsumerWidget {
         if (demo) const GaitDemoBannerT2(),
         if (mobility case final MobilityGraded card)
           MascotCard(child: AiWeeklyCardBody(mobility: card, mascot: true)),
-        if (mobility case final card?)
-          MascotCard(child: MobilityCardView(card: card)),
-        const FootCheckCardT2(),
+        // user 12/3：週／月／90 天／年放總覽；字母分數和小曲線換成長條圖＋白話。
+        _Segmented(
+          labels: [for (final r in OverviewRange.values) r.labelKey.tr()],
+          selected: range.index,
+          onSelected: (i) => onRange(OverviewRange.values[i]),
+        ),
+        if (summary != null) ...[
+          OverviewStepsCard(summary: summary),
+          OverviewMetricsCard(summary: summary),
+        ],
+        // 首頁已經有健檢站大卡；總覽只放一行最近結果（user 12/3：總覽不要又一個健檢站）。
+        const _FootCheckLine(),
         const ParkLogCard(),
         if (coach != null) CoachCardViewT2(data: coach),
         // 問銀足（固定題庫、不用 AI）：user 12/3「可以一樣在總覽」。
         const AskEntryCard(),
       ],
+    );
+  }
+}
+
+/// One line: the latest foot check and its band. Nothing before the first check
+/// (the home page's check station is where it starts).
+class _FootCheckLine extends ConsumerWidget {
+  const _FootCheckLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final last = ref.watch(lastFootCheckProvider);
+    if (last == null) return const SizedBox.shrink();
+    final t = last.takenAt.toLocal();
+    return MascotCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
+        children: [
+          Icon(LucideIcons.footprints, color: context.mascot.ink),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'overview_foot_last'.tr(
+                args: ['${t.month}/${t.day}', last.rating.labelKey.tr()],
+              ),
+              style: context.textTheme.titleMedium,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
