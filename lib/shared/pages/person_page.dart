@@ -185,6 +185,7 @@ class _PersonPageState extends ConsumerState<PersonPage> {
             // the look; there is no separate dark-mode switch.
             SettingsGroup(
               title: 'appearance'.tr(),
+              merged: true,
               children: [
                 SettingsRow(
                   icon: LucideIcons.palette,
