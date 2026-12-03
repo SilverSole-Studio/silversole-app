@@ -84,7 +84,7 @@ void main() {
       final answer = (await tester.runAsync(() => dailyMissionsAnswer(ref)))!;
       expect(answer['day'], '2026-11-13');
       final missions = answer['missions']! as List;
-      expect(missions, hasLength(3));
+      expect(missions, hasLength(4));
       for (final m in missions.cast<Map>()) {
         expect(m.keys.toSet(), {'id', 'title', 'done'});
         expect(MissionCatalog.isKnown(m['id'] as String), isTrue);

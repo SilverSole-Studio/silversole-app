@@ -98,11 +98,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No foot check yet'), findsNothing);
     expect(
-      find.descendant(of: classic, matching: find.text('Very good')),
+      find.descendant(of: classic, matching: find.text('A little uneven')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: mascot, matching: find.text('Very good')),
+      find.descendant(of: mascot, matching: find.text('A little uneven')),
       findsOneWidget,
     );
     expect(find.text('Last check: Mar 9'), findsNWidgets(2));

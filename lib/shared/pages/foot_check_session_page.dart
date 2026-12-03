@@ -55,9 +55,10 @@ class _FootCheckSessionPageState extends ConsumerState<FootCheckSessionPage> {
   /// sample clip, so a demo with no sole still produces real ratios.
   final _tally = FootPressureTally();
 
-  /// The last reading counted, so a rebuild for any other reason (the clock
-  /// ticking, new IMU) cannot count the same reading twice.
+  /// The last reading counted per foot, so a rebuild for any other reason
+  /// (the clock ticking, new IMU) cannot count the same reading twice.
   List<int>? _counted;
+  List<int>? _countedLeft;
 
   /// Whether any counted reading was a sample-clip frame.
   bool _sawSample = false;
@@ -88,14 +89,24 @@ class _FootCheckSessionPageState extends ConsumerState<FootCheckSessionPage> {
     super.dispose();
   }
 
-  /// Counts one reading from the pressure half. Called from `build`, which is
-  /// safe because it notifies nothing and ignores a reading already seen.
+  /// Counts the readings from the pressure half, both feet into one tally
+  /// (each sole reports hallux, little toe, heel for its own foot, so the
+  /// channels add up foot for foot). Before 12/3 only the right foot counted.
+  /// Called from `build`, which is safe because it notifies nothing and
+  /// ignores a reading already seen.
   void _collect(PressureReading reading) {
-    final pressure = reading.right;
-    if (identical(pressure, _counted)) return;
-    _counted = pressure;
-    _tally.add(pressure);
-    if (reading.isSample) _sawSample = true;
+    final right = reading.right;
+    if (reading.hasData && !identical(right, _counted)) {
+      _counted = right;
+      _tally.add(right);
+      if (reading.isSample) _sawSample = true;
+    }
+    final left = reading.left;
+    if (left != null && !identical(left, _countedLeft)) {
+      _countedLeft = left;
+      _tally.add(left);
+      if (reading.isSample) _sawSample = true;
+    }
   }
 
   /// Hands over to the report with whatever was collected.

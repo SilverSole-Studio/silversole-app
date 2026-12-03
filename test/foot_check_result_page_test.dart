@@ -63,7 +63,7 @@ void main() {
     await settleTranslations(tester);
 
     // A textbook 40/60 split with an even forefoot: both axes balanced.
-    expect(find.text('Excellent'), findsOneWidget);
+    expect(find.text('Even'), findsOneWidget);
     expect(_filledSegments(tester), FootCheckRating.excellent.level);
     expect(find.text('Forefoot 40%'), findsOneWidget);
     expect(find.text('60% Rearfoot'), findsOneWidget);
@@ -80,7 +80,7 @@ void main() {
     // Forefoot-heavy: one axis off, and the finding says which way.
     report.value = _report(0.70, 0.50);
     await tester.pumpAndSettle();
-    expect(find.text('Very good'), findsOneWidget);
+    expect(find.text('A little uneven'), findsOneWidget);
     expect(_filledSegments(tester), FootCheckRating.veryGood.level);
     expect(find.text('Forefoot 70%'), findsOneWidget);
     expect(
@@ -91,7 +91,7 @@ void main() {
     // Both axes off: the lowest band, naming both findings.
     report.value = _report(0.15, 0.85);
     await tester.pumpAndSettle();
-    expect(find.text('Good'), findsOneWidget);
+    expect(find.text('Clearly uneven'), findsOneWidget);
     expect(_filledSegments(tester), FootCheckRating.good.level);
     expect(find.textContaining('More load sits on the heel'), findsOneWidget);
     expect(find.textContaining('leans to the inner edge'), findsOneWidget);

@@ -128,7 +128,7 @@ class _Findings extends StatelessWidget {
               style: context.isMascot
                   ? townHeroStyle(context, 40)
                   : context.textTheme.titleLarge.bold?.copyWith(
-                      color: context.tokens.success,
+                      color: _ratingColor(context, rating),
                     ),
             ),
           ],
@@ -186,6 +186,15 @@ class _SectionLabel extends StatelessWidget {
     );
   }
 }
+
+/// Green only when the load is even; a lean is orange, never painted as good
+/// (user 12/3：健檢結果不能只有好、很好、非常好).
+Color _ratingColor(BuildContext context, FootCheckRating rating) =>
+    switch (rating) {
+      FootCheckRating.excellent => context.tokens.success,
+      FootCheckRating.veryGood => context.colorScheme.onSurfaceVariant,
+      FootCheckRating.good => context.tokens.dataOrange,
+    };
 
 /// [level] of three segments filled, each its own bar.
 class _GradeSegments extends StatelessWidget {

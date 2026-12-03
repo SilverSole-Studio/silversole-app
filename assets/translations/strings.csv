@@ -140,7 +140,7 @@ foot_check_abandon_confirm,Leave,放棄
 foot_check_finish_early_title,End the collection early?,要提前結束採集嗎？
 foot_check_finish_early_content,The result will be generated from what has been collected so far.,會用目前採集到的資料直接產生結果。
 foot_check_result_title,Check result,檢測結果
-foot_check_result_grade,Overall,整體評估
+foot_check_result_grade,How even the load is,受力平均程度
 foot_check_load_section,Load distribution,受力分佈
 foot_check_forefoot,Forefoot,前足
 foot_check_rearfoot,Rearfoot,後足
@@ -154,9 +154,9 @@ foot_check_fore_aft_rearfoot,More load sits on the heel than usual which often g
 foot_check_side_balanced,Forefoot load is spread evenly across the ball of the foot.,前足受力在內外側之間分佈平均。
 foot_check_side_medial,Forefoot load leans to the inner edge which is the pattern of mild pronation.,前足受力偏內側，屬於輕微內旋的分佈。
 foot_check_side_lateral,Forefoot load leans to the outer edge which is the pattern of mild supination.,前足受力偏外側，屬於輕微外旋的分佈。
-foot_check_rating_good,Good,好
-foot_check_rating_very_good,Very good,很好
-foot_check_rating_excellent,Excellent,非常好
+foot_check_rating_good,Clearly uneven,偏得比較多
+foot_check_rating_very_good,A little uneven,稍微偏一邊
+foot_check_rating_excellent,Even,很平均
 foot_check_quit_confirm,End,結束
 foot_check_waiting,Waiting for sole data,等待鞋墊資料
 fall_detected_demo,Your family member may need help,您的家人可能有緊急狀況
@@ -321,7 +321,7 @@ daily_missions_title,Daily missions,每日任務
 daily_missions_subtitle,{} left today,今天還有 {} 項
 mission_go,Go,去完成
 mission_done,Done,已完成
-mission_measure_title,Measure foot pressure once,量測一次足壓
+mission_measure_title,Do a foot check,做一次足壓健檢
 my_devices,My devices,我的裝置
 device_hero_caption,SilverSole Smart Insole · L / R,SilverSole 智慧鞋墊 · 左 / 右
 signal_good,Connected · Strong signal,已連線 · 訊號良好
@@ -953,11 +953,11 @@ reminder_off,Off,已關閉
 reminder_blocked,Notifications are off in your phone settings. Tap to open them,手機的通知被關掉了，點這裡去打開
 reminder_time,Reminder time,提醒時間
 reminder_ask_title,Remind you every morning?,每天早上提醒你嗎？
-reminder_ask_body,At 9:00 each morning a phone notification tells you what is worth practising today. It is set up on this phone only and goes through no server. You can turn it off or change the time in Settings.,每天早上 9 點用手機通知告訴你今天建議練什麼。通知只在這支手機上排程，不經過任何伺服器。之後可以在「設定」關掉或改時間。
+reminder_ask_body,At 9:00 each morning a phone notification tells you what is worth practising today. You can turn it off or change the time in Settings.,每天早上 9 點用手機通知告訴你今天建議練什麼。之後可以在「設定」關掉或改時間。
 reminder_ask_yes,OK,好
 reminder_ask_no,No thanks,不用了
 push_title_focus,Today try: {},今天建議練：{}
-push_title_plain,Today's three missions are ready,今天的三個任務排好了
+push_title_plain,Today's missions are ready,今天的任務排好了
 push_body_plain,Open Silver Sole to see what to play today,打開銀足看看今天要玩什麼
 notif_channel_name,Daily reminder,每日提醒
 notif_channel_description,A daily note on what to practise today,每天一則今天建議練什麼的提醒
@@ -1080,4 +1080,4 @@ gait_sect_year,One-year trend,一年趨勢
 ask_in_ai_title,Ask SilverSole,想多知道一點？問銀足
 ask_in_ai_more,See all questions,看全部問題
 ai_coach_tag,AI smart coach,AI 智慧教練
-ai_coach_note,Each day the coach picks three missions from your own record: the games you played and your walking and foot checks. Games that helped you come up more often.,每天依你的紀錄（玩過的遊戲、走路紀錄、足壓健檢結果）挑三個任務，對你有幫助的遊戲之後會多排。
+ai_coach_note,Each day the coach sets a foot check and picks three games from your own record: the games you played and your walking and foot checks. Games that helped you come up more often.,每天依你的紀錄（玩過的遊戲、走路紀錄、足壓健檢結果）排一次足壓健檢和三個遊戲，對你有幫助的遊戲之後會多排。

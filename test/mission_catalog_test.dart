@@ -157,7 +157,7 @@ void main() {
       'the first open of the day makes a plan from the stored record and saves it',
       () async {
         final plan = await withClock(Clock.fixed(today), read);
-        expect(plan.items, hasLength(3));
+        expect(plan.items, hasLength(4));
         expect(plan.items.first.id, 'foot_check');
         expect(plan.day, '2026-11-01');
         expect(
@@ -191,7 +191,7 @@ void main() {
     );
 
     test(
-      'a stored plan with under three known missions is made again',
+      'a stored plan with under four known missions is made again',
       () async {
         SharedPreferences.setMockInitialValues({
           LocalSavableKey.dailyMissionPlan.value:
@@ -199,7 +199,7 @@ void main() {
               '[{"id":"fish"},{"id":"golf"},{"id":"racer"}]}',
         });
         final plan = await withClock(Clock.fixed(today), read);
-        expect(plan.items, hasLength(3));
+        expect(plan.items, hasLength(4));
         expect(plan.items.every((i) => MissionCatalog.isKnown(i.id)), isTrue);
         expect(
           MissionPlan.tryDecode(
@@ -210,14 +210,17 @@ void main() {
       },
     );
 
-    test('a stored plan of three known missions is kept as it is', () async {
+    test('a stored plan of four known missions is kept as it is', () async {
       SharedPreferences.setMockInitialValues({
         LocalSavableKey.dailyMissionPlan.value:
             '{"day":"2026-11-01","source":"rule","greeting":"hi","items":'
-            '[{"id":"fish"},{"id":"quiz"},{"id":"pool"}]}',
+            '[{"id":"foot_check"},{"id":"fish"},{"id":"quiz"},{"id":"pool"}]}',
       });
       final plan = await withClock(Clock.fixed(today), read);
-      expect([for (final i in plan.items) i.id], ['fish', 'quiz', 'pool']);
+      expect(
+        [for (final i in plan.items) i.id],
+        ['foot_check', 'fish', 'quiz', 'pool'],
+      );
       expect(plan.greeting, 'hi');
     });
 
@@ -228,7 +231,7 @@ void main() {
         failWrites: true,
       );
       final plan = await withClock(Clock.fixed(today), read);
-      expect(plan.items, hasLength(3));
+      expect(plan.items, hasLength(4));
       expect(plan.items.first.id, MissionCatalog.footCheck);
     });
 
@@ -239,7 +242,7 @@ void main() {
         failWrites: true,
       );
       final plan = await withClock(Clock.fixed(today), read);
-      expect(plan.items, hasLength(3));
+      expect(plan.items, hasLength(4));
       expect(plan.day, '2026-11-01');
     });
 
@@ -273,7 +276,8 @@ void main() {
               .encode(),
         });
         final plan = await withClock(Clock.fixed(today), read);
-        expect(plan.items.map((i) => i.id), isNot(contains('foot_check')));
+        // The foot check is on the list every day, even one done yesterday.
+        expect(plan.items.first.id, 'foot_check');
         expect(plan.items.map((i) => i.id), isNot(contains('hop')));
       },
     );

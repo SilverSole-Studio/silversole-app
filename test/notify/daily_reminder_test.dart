@@ -12,7 +12,9 @@ import 'package:silversole/core/notify/reminder_scheduler.dart';
 /// words a wearer would actually see.
 Map<String, String> _zh() {
   final map = <String, String>{};
-  for (final line in File('assets/translations/strings.csv').readAsLinesSync()) {
+  for (final line in File(
+    'assets/translations/strings.csv',
+  ).readAsLinesSync()) {
     final cells = <String>[];
     final b = StringBuffer();
     var quoted = false;
@@ -132,7 +134,11 @@ void main() {
 
   group('ReminderSettings', () {
     test('round trip, and anything unreadable gives the defaults', () {
-      const s = ReminderSettings(enabled: true, minutes: 7 * 60 + 30, asked: true);
+      const s = ReminderSettings(
+        enabled: true,
+        minutes: 7 * 60 + 30,
+        asked: true,
+      );
       expect(ReminderSettings.decode(s.encode()), s);
       expect(ReminderSettings.decode(null), const ReminderSettings());
       expect(ReminderSettings.decode('nope'), const ReminderSettings());
@@ -173,35 +179,38 @@ void main() {
       }
     });
 
-    test('no weak spot: the three missions are ready', () {
+    test('no weak spot: the missions are ready', () {
       final m = reminderMessageFor(_plan(weak: false));
       expect(m.isPlain, isTrue);
       final text = renderReminder(m, tr);
-      expect(text.title, '今天的三個任務排好了');
+      expect(text.title, '今天的任務排好了');
       expect(text.body, '打開銀足看看今天要玩什麼');
     });
 
-    test('no wording that is treatment, diagnosis or advice to see a doctor', () {
-      const banned = ['治療', '診斷', '處方', '風險', '就醫', '醫師', '疾病'];
-      for (final key in [
-        'push_title_focus',
-        'push_title_plain',
-        'push_body_plain',
-        'reminder_ask_title',
-        'reminder_ask_body',
-        'reminder_on',
-        'explain_effective',
-        for (final a in FocusArea.values) ...[
-          'effect_area_${_snake(a.name)}',
-          a.cardLineKey,
-          a.pushBodyKey,
-        ],
-      ]) {
-        for (final word in banned) {
-          expect(tr(key), isNot(contains(word)), reason: '$key $word');
+    test(
+      'no wording that is treatment, diagnosis or advice to see a doctor',
+      () {
+        const banned = ['治療', '診斷', '處方', '風險', '就醫', '醫師', '疾病'];
+        for (final key in [
+          'push_title_focus',
+          'push_title_plain',
+          'push_body_plain',
+          'reminder_ask_title',
+          'reminder_ask_body',
+          'reminder_on',
+          'explain_effective',
+          for (final a in FocusArea.values) ...[
+            'effect_area_${_snake(a.name)}',
+            a.cardLineKey,
+            a.pushBodyKey,
+          ],
+        ]) {
+          for (final word in banned) {
+            expect(tr(key), isNot(contains(word)), reason: '$key $word');
+          }
         }
-      }
-    });
+      },
+    );
   });
 
   group('syncReminders', () {
@@ -218,22 +227,29 @@ void main() {
       tr: tr,
     );
 
-    test('on and allowed: seven days at the chosen time, ids in a row', () async {
-      final g = FakeGateway();
-      final r = await run(g, const ReminderSettings(enabled: true, minutes: 8 * 60));
-      expect(r, ReminderSyncResult.scheduled);
-      expect(g.scheduled.length, reminderDaysAhead);
-      expect(g.scheduled.first.at, DateTime(2026, 12, 3, 8));
-      expect([for (final s in g.scheduled) s.id], [
-        for (var i = 0; i < reminderDaysAhead; i++) reminderIdBase + i,
-      ]);
-      expect(g.scheduled.first.title, startsWith('今天建議練：'));
-    });
+    test(
+      'on and allowed: seven days at the chosen time, ids in a row',
+      () async {
+        final g = FakeGateway();
+        final r = await run(
+          g,
+          const ReminderSettings(enabled: true, minutes: 8 * 60),
+        );
+        expect(r, ReminderSyncResult.scheduled);
+        expect(g.scheduled.length, reminderDaysAhead);
+        expect(g.scheduled.first.at, DateTime(2026, 12, 3, 8));
+        expect(
+          [for (final s in g.scheduled) s.id],
+          [for (var i = 0; i < reminderDaysAhead; i++) reminderIdBase + i],
+        );
+        expect(g.scheduled.first.title, startsWith('今天建議練：'));
+      },
+    );
 
     test('no weak spot: the plain line is scheduled', () async {
       final g = FakeGateway();
       await run(g, const ReminderSettings(enabled: true), weak: false);
-      expect(g.scheduled.first.title, '今天的三個任務排好了');
+      expect(g.scheduled.first.title, '今天的任務排好了');
     });
 
     test('off: everything old is cancelled and nothing is scheduled', () async {
@@ -268,7 +284,5 @@ void main() {
   });
 }
 
-String _snake(String camel) => camel.replaceAllMapped(
-  RegExp('[A-Z]'),
-  (m) => '_${m[0]!.toLowerCase()}',
-);
+String _snake(String camel) =>
+    camel.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');
