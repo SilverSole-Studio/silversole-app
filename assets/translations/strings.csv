@@ -345,6 +345,7 @@ shop_skin_wearable,Wearable as soon as you buy it,買了就能穿
 device_name,Device name,裝置名稱
 demo_motion,Sample,樣本
 demo_motion_off,Stop sample,關閉樣本
+pressure_demo_note,Demo — your own map appears once your insoles connect,示範畫面，鞋墊連上後換成你的足壓
 left_foot,Left foot,左腳
 right_foot,Right foot,右腳
 both_feet,Both feet,雙腳

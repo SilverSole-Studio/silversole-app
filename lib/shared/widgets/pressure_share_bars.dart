@@ -142,15 +142,19 @@ class _SplitBar extends StatelessWidget {
       children: [
         Expanded(
           flex: 3,
-          child: Text(
-            '$leftLabel $left%',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.textTheme.titleSmall,
+          // 數字不能被「…」切掉（12/3 A30：「前腳掌 7…」）：放不下就整行縮小。
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '$leftLabel $left%',
+              maxLines: 1,
+              style: context.textTheme.titleSmall,
+            ),
           ),
         ),
         Expanded(
-          flex: 4,
+          flex: 3,
           child: SizedBox(
             height: 12,
             child: LinearProgressIndicator(
@@ -164,12 +168,15 @@ class _SplitBar extends StatelessWidget {
         ),
         Expanded(
           flex: 3,
-          child: Text(
-            '${100 - left}% $rightLabel',
-            textAlign: TextAlign.right,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.textTheme.titleSmall,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              '${100 - left}% $rightLabel',
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              style: context.textTheme.titleSmall,
+            ),
           ),
         ),
       ],

@@ -42,7 +42,6 @@ class AnalyticsPageT2 extends ConsumerStatefulWidget {
 
 class _AnalyticsPageT2State extends ConsumerState<AnalyticsPageT2> {
   bool _showPressure = false;
-  FootView _feet = FootView.both;
   GaitScale _scale = GaitScale.week;
 
   @override
@@ -85,13 +84,8 @@ class _AnalyticsPageT2State extends ConsumerState<AnalyticsPageT2> {
               ),
               const SizedBox(height: 10),
               if (_showPressure) ...[
-                _Segmented(
-                  labels: [for (final f in FootView.values) f.labelKey.tr()],
-                  selected: _feet.index,
-                  onSelected: (i) => setState(() => _feet = FootView.values[i]),
-                ),
-                const SizedBox(height: 14),
-                _PressurePanel(feet: _feet),
+                // 2026-12-03 user：足壓只要一雙腳，不分左腳／右腳／雙腳。
+                const _PressurePanel(feet: FootView.both),
               ] else ...[
                 _Segmented(
                   labels: [
@@ -238,6 +232,8 @@ class _PressurePanelState extends ConsumerState<_PressurePanel> {
     final feet = widget.feet;
     return PressureDemoScope(
       showMenu: devMode,
+      // 沒有鞋墊資料時自動播示範（user 12/3：沒資料放一個演示用的）。
+      autoDemoWhenIdle: true,
       builder: (context, reading, header) {
         final accepted = _tracker.update(
           at: clock.now(),
@@ -263,6 +259,16 @@ class _PressurePanelState extends ConsumerState<_PressurePanel> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               header,
+              if (reading.isSample) ...[
+                Text(
+                  'pressure_demo_note'.tr(),
+                  textAlign: TextAlign.center,
+                  style: context.textTheme.labelLarge?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
               Center(
                 child: FootPressureHeatmap(
                   pressure: rightHeat,
