@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:silversole/shared/pages/ai_consent_page.dart';
 import 'package:silversole/shared/widgets/reminder_first_ask.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -85,6 +86,8 @@ class _HomePageState extends ConsumerState<HomePage> {
       }
       // After the update prompt (if any) is closed, so the two never stack:
       // the morning reminder is asked on first open (user 12/3).
+      // 第一次開 App：先「隱私與資料」一頁（user 12/4），再問早上提醒。
+      if (mounted) await askPrivacyFirstTime(context, ref);
       if (mounted) await askReminderFirstTime(context, ref);
     });
   }

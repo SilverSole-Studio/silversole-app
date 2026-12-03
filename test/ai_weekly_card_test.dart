@@ -211,8 +211,8 @@ void main() {
       await tester.ensureVisible(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.tap(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.pumpAndSettle();
-      expect(find.text('Let AI write one line about your week?'), findsOneWidget);
-      expect(find.byKey(const Key('ai_consent_item_weekly')), findsOneWidget);
+      expect(find.text('Privacy and data'), findsOneWidget);
+      expect(find.byKey(const Key('ai_consent_ai')), findsOneWidget);
       await tester.tap(find.byKey(const Key('ai_consent_yes')));
       await tester.pumpAndSettle();
       expect(client.calls, hasLength(1));
@@ -225,16 +225,7 @@ void main() {
       await tester.ensureVisible(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.tap(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.pumpAndSettle();
-      // Ticking data improvement and then not agreeing takes the tick back.
-      await tester.ensureVisible(find.byKey(const Key('ai_consent_improve')));
-      await tester.tap(find.byKey(const Key('ai_consent_improve')));
-      await tester.pumpAndSettle();
-      expect(
-        (await SharedPreferences.getInstance()).getString(
-          LocalSavableKey.dataImproveConsent.value,
-        ),
-        'yes',
-      );
+      // 「兩個都不要」 turns both off, whatever the switches said.
       await tester.ensureVisible(find.byKey(const Key('ai_consent_no')));
       await tester.tap(find.byKey(const Key('ai_consent_no')));
       await tester.pumpAndSettle();
@@ -276,16 +267,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     for (final part in [
-      'What is sent',
-      'Where it goes',
-      'What it is for',
-      'If you do not agree',
-      'You can change your mind',
-      'currently Google (Gemini)',
-      'Dongyu Tech server first',
-      'Weekly gait summary',
-      'Everything else works as usual',
-      'Settings under AI features',
+      'AI weekly sentence',
+      'Help improve the analysis',
+      'no name or account',
+      'turned off any time',
     ]) {
       expect(
         find.textContaining(part, skipOffstage: false),
@@ -293,9 +278,26 @@ void main() {
         reason: part,
       );
     }
+    // Both start on; the fine print on where it goes folds open.
+    expect(tester.widgetList<Switch>(find.byType(Switch)).map((s) => s.value), [
+      true,
+      true,
+    ]);
+    await tester.tap(find.text('More detail'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('currently Google (Gemini)', skipOffstage: false),
+      findsWidgets,
+    );
     // Two equal buttons: "Do not agree" is as easy to reach as "Agree".
-    expect(find.widgetWithText(FilledButton, 'Agree'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'Do not agree'), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, 'Agree and start'),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(OutlinedButton, 'Turn both off'),
+      findsOneWidget,
+    );
     expect(
       tester.getSize(find.byKey(const Key('ai_consent_yes'))),
       tester.getSize(find.byKey(const Key('ai_consent_no'))),

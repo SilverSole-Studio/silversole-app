@@ -16,6 +16,7 @@ import 'package:silversole/shared/pages/foot_check_result_page.dart';
 import 'package:silversole/shared/pages/friends/friends_routes.dart';
 import 'package:silversole/shared/pages/home_body.dart';
 import 'package:silversole/shared/pages/person_page.dart';
+import 'package:silversole/shared/pages/settings_page.dart';
 import 'package:silversole/shared/pages/sign_in_page.dart';
 import 'package:silversole/shared/pages/sign_up_page.dart';
 import 'package:silversole/shared/pages/subscription_page.dart';
@@ -167,20 +168,39 @@ void main() {
       expect(find.textContaining('123e4567'), findsNothing, reason: name);
       expect(find.text('傳輸者'), findsNothing, reason: name);
       expect(find.text('觀察者'), findsNothing, reason: name);
-      expect(find.text('我的鞋墊'), findsOneWidget, reason: name);
+      expect(find.text('我的裝置'), findsOneWidget, reason: name);
       // Light or dark comes with the look: no dark-mode switch any more.
       expect(find.text('深色模式'), findsNothing, reason: name);
+      // 主題和 App 圖示同一張卡；其他收進設定（12/4）。
       expect(find.text('切換主題'), findsOneWidget, reason: name);
-      // One AI switch, off until the wearer has agreed.
-      expect(find.text('AI 功能'), findsOneWidget, reason: name);
+      expect(find.text('設定'), findsWidgets, reason: name);
+      // No nickname yet: the card shows the email.
+      expect(
+        find.text('grandma.wang@example.com', skipOffstage: false),
+        findsOneWidget,
+      );
+
+      // 設定: one AI switch, off until the wearer has agreed.
+      await show('$name settings', const SettingsPage());
+      expect(
+        find.text('隱私與資料', skipOffstage: false),
+        findsOneWidget,
+        reason: name,
+      );
+      expect(
+        find.text('AI 功能', skipOffstage: false),
+        findsOneWidget,
+        reason: name,
+      );
       expect(
         tester
-            .widget<Switch>(find.byKey(const Key('ai_features_switch')))
+            .widget<Switch>(
+              find.byKey(const Key('ai_features_switch'), skipOffstage: false),
+            )
             .value,
         isFalse,
         reason: name,
       );
-      expect(find.text('grandma.wang@example.com'), findsOneWidget);
 
       // Friends: the hub is a nested route.
       router.value = GoRouter(

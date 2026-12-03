@@ -1105,3 +1105,13 @@ weekly_chest_got_title,+{} gold,＋{} 金幣
 weekly_chest_got_body,The gold is in your wallet. Open any game to see it.,金幣放進你的錢包了，打開遊戲就看得到。
 profile_born,Born {},{} 年生
 profile_fill,Add birth year and sex,填出生年和性別
+appearance,Look,外觀
+privacy_data_title,Privacy and data,隱私與資料
+privacy_data_lead,Two things before you start. Both are on to begin with; turn off what you do not want.,開始之前確認兩件事。兩個都先幫你打開，不要的可以關掉。
+privacy_ai_title,AI weekly sentence,AI 每週一句話
+privacy_ai_body,Once a week a summary of your walking (no name or account) is sent so AI can write one plain sentence about your week.,每週把走路摘要（不含姓名、帳號）送出，請 AI 寫一句白話說明這週走得怎樣。
+privacy_improve_body,Your gait and foot-pressure figures with name and account removed help improve the analysis and the same-age reference ranges.,去掉姓名、帳號後，用你的步態和足壓數字改進分析、建立長輩的同齡參考範圍。
+privacy_more,More detail,詳細說明
+privacy_data_change,Either can be turned off any time in Me then Settings then Privacy and data. Everything else works the same without them.,之後都能在「我的 › 設定 › 隱私與資料」隨時關掉，關掉其他功能照常使用。
+privacy_agree_start,Agree and start,同意並開始
+privacy_decline_all,Turn both off,兩個都不要
