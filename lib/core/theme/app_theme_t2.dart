@@ -49,7 +49,7 @@ ThemeData appThemeT2() {
     AppSkin(
       scheme: scheme,
       fontFamily: AppTypography.mascotFontFamily,
-      scaffoldColor: c.canvas,
+      scaffoldColor: AppPaletteT2.paper,
       // Reuse the functional accents; this theme overrides what it needs.
       extensions: <ThemeExtension<dynamic>>[
         AppTokens.of(Brightness.light),

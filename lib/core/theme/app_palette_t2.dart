@@ -23,9 +23,13 @@ abstract final class AppPaletteT2 {
   /// A warmer paper for a second kind of card (today's exercise, tinted).
   static const Color cardWarm = Color(0xFFFFF0C0);
 
-  /// 銀足照護站 page background: a pale warm gray, not the town's grass, so the
-  /// cream cards stand off it without glare.
-  static const Color careCanvas = Color(0xFFEFE9DC);
+  /// Page background of every list page (我的、設定、報告、地圖…): warm paper
+  /// (user 2026-12-04：底改暖米色紙底). The grass stays in the 今天 scene,
+  /// which paints its own; the cream cards stand off this without glare.
+  static const Color paper = Color(0xFFEFE9DC);
+
+  /// 銀足照護站 page background, the same paper.
+  static const Color careCanvas = paper;
 
   /// Notice-board wood (the missions board).
   static const Color wood = Color(0xFFDFAE6C);
