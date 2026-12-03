@@ -15,7 +15,10 @@ import 'package:url_launcher/url_launcher.dart';
 /// medical word always shows the same hand-over card (see a professional, the
 /// 1966 line, 119 for an emergency).
 class AskPage extends ConsumerStatefulWidget {
-  const AskPage({super.key});
+  const AskPage({super.key, this.initialCode});
+
+  /// A question to open on arrival, shown first (from the report's AI card).
+  final String? initialCode;
 
   @override
   ConsumerState<AskPage> createState() => _AskPageState();
@@ -26,6 +29,12 @@ class _AskPageState extends ConsumerState<AskPage> {
   String _query = '';
   String? _category;
   String? _open;
+
+  @override
+  void initState() {
+    super.initState();
+    _open = widget.initialCode;
+  }
 
   @override
   void dispose() {
@@ -61,7 +70,10 @@ class _AskPageState extends ConsumerState<AskPage> {
           data: _content,
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) => Center(
-            child: Text('ask_not_found'.tr(), style: context.textTheme.titleLarge),
+            child: Text(
+              'ask_not_found'.tr(),
+              style: context.textTheme.titleLarge,
+            ),
           ),
         ),
       ),
@@ -70,6 +82,12 @@ class _AskPageState extends ConsumerState<AskPage> {
 
   Widget _content(QaBank bank) {
     final result = bank.search(_query, category: _category);
+    // Arrived with a question: it comes first, already open.
+    final pinned = widget.initialCode;
+    final items = [
+      ...result.items.where((i) => i.code == pinned),
+      ...result.items.where((i) => i.code != pinned),
+    ];
     final searching = _query.trim().isNotEmpty;
     final notFound = searching && result.items.isEmpty;
     return Column(
@@ -110,10 +128,7 @@ class _AskPageState extends ConsumerState<AskPage> {
                 const SizedBox(height: AppSpacing.lg),
               ],
               if (notFound) ...[
-                Text(
-                  'ask_not_found'.tr(),
-                  style: context.textTheme.titleLarge,
-                ),
+                Text('ask_not_found'.tr(), style: context.textTheme.titleLarge),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   'ask_not_found_sub'.tr(),
@@ -137,12 +152,13 @@ class _AskPageState extends ConsumerState<AskPage> {
                   const SizedBox(height: AppSpacing.sm),
                 ],
               ] else
-                for (final item in result.items) ...[
+                for (final item in items) ...[
                   _QaTile(
                     item: item,
                     open: _open == item.code,
-                    onTap: () =>
-                        setState(() => _open = _open == item.code ? null : item.code),
+                    onTap: () => setState(
+                      () => _open = _open == item.code ? null : item.code,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                 ],
@@ -322,7 +338,10 @@ class _QaTile extends StatelessWidget {
             spacing: AppSpacing.sm,
             children: [
               Expanded(
-                child: Text(item.question, style: context.textTheme.titleMedium),
+                child: Text(
+                  item.question,
+                  style: context.textTheme.titleMedium,
+                ),
               ),
               Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown),
             ],
@@ -450,9 +469,7 @@ class _CallRow extends StatelessWidget {
         spacing: AppSpacing.sm,
         children: [
           Icon(icon, size: 22, color: context.accent),
-          Expanded(
-            child: Text(label, style: context.textTheme.titleMedium),
-          ),
+          Expanded(child: Text(label, style: context.textTheme.titleMedium)),
         ],
       ),
     ),

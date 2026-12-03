@@ -180,6 +180,12 @@ void main() {
     }
 
     void expectOrder(String v) {
+      // The mascot look folds 問銀足 into the AI card above when it has one.
+      if (find.byType(AskEntryCard).evaluate().isEmpty) {
+        expect(find.byType(AskSuggestions), findsOneWidget, reason: v);
+        expect(find.byType(ParkLogCard), findsOneWidget, reason: v);
+        return;
+      }
       final park = tester.getTopLeft(find.byType(ParkLogCard)).dy;
       final ask = tester.getTopLeft(find.byType(AskEntryCard)).dy;
       expect(find.byType(ParkLogCard), findsOneWidget, reason: v);

@@ -119,10 +119,13 @@ void main() {
     tester,
   ) async {
     await _pump(tester, const AnalyticsPageT2(), theme: appThemeT2());
-    // 總覽 is taller now; scroll the entry into view first.
-    await tester.ensureVisible(find.text('問銀足'));
+    // 問銀足 sits inside the AI card when there is one, a separate card when
+    // not; either way it opens /ask.
+    final inCard = find.text('看全部問題');
+    final entry = inCard.evaluate().isNotEmpty ? inCard : find.text('問銀足');
+    await tester.ensureVisible(entry);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('問銀足'));
+    await tester.tap(entry);
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
   });

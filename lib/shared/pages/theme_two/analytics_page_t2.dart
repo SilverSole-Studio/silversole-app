@@ -176,13 +176,26 @@ class _Overview extends ConsumerWidget {
     final demo = ref.watch(gaitIsDemoProvider);
     final coach = ref.watch(coachCardProvider).value;
     final summary = ref.watch(overviewSummaryProvider(range));
+    final week = ref.watch(overviewSummaryProvider(OverviewRange.week));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
       children: [
         if (demo) const GaitDemoBannerT2(),
+        // AI 白話一句＋問銀足的相關問題，同一張卡（user 12/3）。
         if (mobility case final MobilityGraded card)
-          MascotCard(child: AiWeeklyCardBody(mobility: card, mascot: true)),
+          MascotCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AiWeeklyCardBody(mobility: card, mascot: true),
+                const SizedBox(height: 12),
+                Divider(color: context.mascot.inkFaint, height: 1),
+                const SizedBox(height: 10),
+                AskSuggestions(codes: _askCodes(week)),
+              ],
+            ),
+          ),
         // user 12/3：週／月／90 天／年放總覽；字母分數和小曲線換成長條圖＋白話。
         _Segmented(
           labels: [for (final r in OverviewRange.values) r.labelKey.tr()],
@@ -197,11 +210,19 @@ class _Overview extends ConsumerWidget {
         const _FootCheckLine(),
         const ParkLogCard(),
         if (coach != null) CoachCardViewT2(data: coach),
-        // 問銀足（固定題庫、不用 AI）：user 12/3「可以一樣在總覽」。
-        const AskEntryCard(),
+        // 問銀足（固定題庫、不用 AI）：有 AI 卡時已經併在裡面，沒有才單獨放。
+        if (mobility is! MobilityGraded) const AskEntryCard(),
       ],
     );
   }
+}
+
+/// Which 問銀足 questions fit this week: what the three figures mean (K9),
+/// how the app tells a change (K8), and — walking more — how much is enough
+/// (K1), otherwise how to get going (K4).
+List<String> _askCodes(OverviewSummary? week) {
+  final pct = week?.stepsChangePct;
+  return ['K9', if (pct != null && pct >= 3) 'K1' else 'K4', 'K8'];
 }
 
 /// One line: the latest foot check and its band. Nothing before the first check
