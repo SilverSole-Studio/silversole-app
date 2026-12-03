@@ -77,7 +77,10 @@ class _ActivityReportPageState extends ConsumerState<ActivityReportPage> {
       // Gait and mobility only come from the wearer's own walking; with the
       // switch off the gait page shows a sample, which must never be shared.
       gaitHistory: realGait ? ref.watch(gaitHistoryProvider) : null,
-      mobility: realGait ? ref.watch(mobilityCardProvider) : null,
+      // The demo year the report tab draws for a new wearer is never shared.
+      mobility: realGait && !ref.watch(gaitIsDemoProvider)
+          ? ref.watch(mobilityCardProvider)
+          : null,
     );
   }
 

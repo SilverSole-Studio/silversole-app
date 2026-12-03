@@ -87,6 +87,11 @@ class OverviewSummary {
 /// same". The steps are [MobilityGradeConfig]'s own.
 const _sameBelow = 0.5;
 
+/// [d] moved by [days] calendar days. Date arithmetic, not a [Duration]: a
+/// day is not always 24 hours where clocks change.
+DateTime _shift(DateTime d, int days) =>
+    DateTime(d.year, d.month, d.day + days);
+
 const _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 
 /// The overview for [range] ending [today], from the wearer's days.
@@ -97,16 +102,16 @@ OverviewSummary overviewSummary(
   MobilityGradeConfig config = const MobilityGradeConfig(),
 }) {
   final day0 = DateTime(today.year, today.month, today.day);
-  final first = day0.subtract(Duration(days: range.days - 1));
-  final prevFirst = first.subtract(Duration(days: range.days));
+  final first = _shift(day0, -(range.days - 1));
+  final prevFirst = _shift(first, -range.days);
 
   List<DailyGait> between(DateTime from, DateTime to) => [
-    for (var d = from; !d.isAfter(to); d = d.add(const Duration(days: 1)))
+    for (var d = from; !d.isAfter(to); d = _shift(d, 1))
       if (history[gaitDateKey(d)] case final g? when g.hasData) g,
   ];
 
   final now = between(first, day0);
-  final before = between(prevFirst, first.subtract(const Duration(days: 1)));
+  final before = between(prevFirst, _shift(first, -1));
 
   int? avg(List<DailyGait> days) => days.isEmpty
       ? null
@@ -146,11 +151,10 @@ List<OverviewBar> _bars(
   List<DailyGait> Function(DateTime, DateTime) between,
   int? Function(List<DailyGait>) avg,
 ) {
-  const day = Duration(days: 1);
   switch (range) {
     case OverviewRange.week:
       return [
-        for (var d = first; !d.isAfter(last); d = d.add(day))
+        for (var d = first; !d.isAfter(last); d = _shift(d, 1))
           OverviewBar(
             start: d,
             label: _weekdays[d.weekday - 1],
@@ -163,7 +167,7 @@ List<OverviewBar> _bars(
       return [
         for (var i = 0; i < range.days; i++)
           () {
-            final d = first.add(Duration(days: i));
+            final d = _shift(first, i);
             return OverviewBar(
               start: d,
               label: (range.days - 1 - i) % 7 == 0 ? '${d.month}/${d.day}' : '',
@@ -177,7 +181,7 @@ List<OverviewBar> _bars(
       var end = last;
       var i = 0;
       while (!end.isBefore(first)) {
-        var start = end.subtract(const Duration(days: 6));
+        var start = _shift(end, -6);
         if (start.isBefore(first)) start = first;
         bars.add(
           OverviewBar(
@@ -186,7 +190,7 @@ List<OverviewBar> _bars(
             steps: avg(between(start, end)),
           ),
         );
-        end = start.subtract(day);
+        end = _shift(start, -1);
         i++;
       }
       return bars.reversed.toList();
@@ -197,7 +201,7 @@ List<OverviewBar> _bars(
           () {
             final start = DateTime(last.year, last.month - k);
             final next = DateTime(last.year, last.month - k + 1);
-            final end = k == 0 ? last : next.subtract(day);
+            final end = k == 0 ? last : _shift(next, -1);
             return OverviewBar(
               start: start,
               // Every third month, this one included, so the axis stays readable.

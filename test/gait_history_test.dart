@@ -17,17 +17,22 @@ void main() {
     expect(merged['2026-11-02']?.steps, 30);
   });
 
-  test('keeps ninety days counting today and drops the rest', () {
+  test('keeps two years counting today and drops the rest', () {
+    String back(int days) =>
+        gaitDateKey(DateTime(today.year, today.month, today.day - days));
+    final dropped = back(gaitHistoryDays); // 730 days before today
+    final kept = back(gaitHistoryDays - 1); // 729 days before
     final merged = mergeGaitHistory(
       {
-        '2026-08-04': _day('2026-08-04', 1), // 90 days before today: dropped
-        '2026-08-05': _day('2026-08-05', 1), // 89 days before: kept
+        dropped: _day(dropped, 1),
+        kept: _day(kept, 1),
         '2026-11-01': _day('2026-11-01', 1),
       },
       const [],
       today,
     );
-    expect(merged.keys, ['2026-08-05', '2026-11-01']);
+    expect(gaitHistoryDays, 730);
+    expect(merged.keys, [kept, '2026-11-01']);
   });
 
   test('a clock ahead by a year keeps the stored days', () {

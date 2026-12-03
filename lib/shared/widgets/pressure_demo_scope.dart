@@ -147,7 +147,11 @@ class _PressureDemoScopeState extends ConsumerState<PressureDemoScope> {
     final clip = await _loadClip(motion.asset);
     if (!mounted || loadId != _loadId) return;
     if (clip == null) {
-      setState(() => _motion = null);
+      // An auto demo that cannot load is not tried again every frame.
+      setState(() {
+        _motion = null;
+        if (auto) _stoppedByUser = true;
+      });
       return;
     }
     setState(() => _clip = clip);

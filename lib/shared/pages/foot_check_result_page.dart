@@ -120,6 +120,7 @@ class _Findings extends StatelessWidget {
               child: _GradeSegments(
                 key: FootCheckResultPage.gradeKey,
                 level: rating.level,
+                color: _ratingColor(context, rating),
               ),
             ),
             Text(
@@ -198,9 +199,10 @@ Color _ratingColor(BuildContext context, FootCheckRating rating) =>
 
 /// [level] of three segments filled, each its own bar.
 class _GradeSegments extends StatelessWidget {
-  const _GradeSegments({super.key, required this.level});
+  const _GradeSegments({super.key, required this.level, required this.color});
 
   final int level;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -215,7 +217,7 @@ class _GradeSegments extends StatelessWidget {
           Expanded(
             child: AppProgressBar(
               value: segment <= level ? 1 : 0,
-              color: context.tokens.success,
+              color: color,
             ),
           ),
       ],

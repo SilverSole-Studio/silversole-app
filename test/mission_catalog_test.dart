@@ -210,6 +210,22 @@ void main() {
       },
     );
 
+    test(
+      "an older build's three-mission plan for today keeps its games, foot check first",
+      () async {
+        SharedPreferences.setMockInitialValues({
+          LocalSavableKey.dailyMissionPlan.value:
+              '{"day":"2026-11-01","source":"rule","items":'
+              '[{"id":"fish"},{"id":"quiz"},{"id":"pool"}]}',
+        });
+        final plan = await withClock(Clock.fixed(today), read);
+        expect(
+          [for (final i in plan.items) i.id],
+          ['foot_check', 'fish', 'quiz', 'pool'],
+        );
+      },
+    );
+
     test('a stored plan of four known missions is kept as it is', () async {
       SharedPreferences.setMockInitialValues({
         LocalSavableKey.dailyMissionPlan.value:

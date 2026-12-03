@@ -53,6 +53,7 @@ class GaitHistoryNotifier extends Notifier<Map<String, DailyGait>> {
     }
     if (!ref.mounted) return;
     state = mergeGaitHistory(saved, const [], clock.now());
+    ref.read(gaitHistoryLoadedProvider.notifier).done();
   }
 
   /// Adds [deltas] and saves. Waits for the stored history first, so an
@@ -69,6 +70,20 @@ final gaitHistoryProvider =
     NotifierProvider<GaitHistoryNotifier, Map<String, DailyGait>>(
       GaitHistoryNotifier.new,
     );
+
+/// Whether [gaitHistoryProvider] has read the stored days. Until then an empty
+/// history means "not read yet", not "nothing walked": the demo must not
+/// flash up for a wearer whose days are still loading.
+class GaitHistoryLoaded extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void done() => state = true;
+}
+
+final gaitHistoryLoadedProvider = NotifierProvider<GaitHistoryLoaded, bool>(
+  GaitHistoryLoaded.new,
+);
 
 /// Feeds every raw sample on the bus to a [GaitTracker] and flushes its
 /// totals into [gaitHistoryProvider] every [gaitFlushInterval], when the app
@@ -128,7 +143,8 @@ final fallCountSinceOpenProvider =
 final gaitIsDemoProvider = Provider.autoDispose<bool>(
   (ref) =>
       ref.watch(realGaitEnabledProvider) &&
-      ref.watch(gaitHistoryProvider).isEmpty,
+      ref.watch(gaitHistoryProvider).isEmpty &&
+      ref.watch(gaitHistoryLoadedProvider),
 );
 
 /// The days the gait tab draws: [demoGaitHistory] while [gaitIsDemoProvider],

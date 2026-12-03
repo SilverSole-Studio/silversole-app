@@ -2,13 +2,14 @@ import 'dart:convert';
 
 import 'package:silversole/core/gait/daily_gait.dart';
 
-/// Days of history kept, counting today: the quarter view needs twelve weeks.
-const gaitHistoryDays = 90;
+/// Days of history kept, counting today: two years, so the report's year view
+/// can set this year against the one before (user 2026-12-03：總覽要有年).
+const gaitHistoryDays = 730;
 
 /// [history] with [deltas] added day by day, and every day older than
 /// [gaitHistoryDays] dropped.
 ///
-/// The ninety days are counted back from [today], but never from further
+/// The days are counted back from [today], but never from further
 /// than a week past the newest day already in [history]. A phone clock that
 /// is wrong and ahead would otherwise delete real days for good; keeping a
 /// few extra days after a long gap is harmless, since they age out once
