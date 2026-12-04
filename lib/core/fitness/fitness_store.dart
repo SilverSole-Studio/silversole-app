@@ -10,10 +10,11 @@ class FitnessProfile {
   static const empty = FitnessProfile();
 
   /// Oldest year offered.
-  static const minBirthYear = 1920;
+  static const minBirthYear = 1900;
 
-  /// Youngest offered: 40 years before [thisYear].
-  static int maxBirthYear(int thisYear) => thisYear - 40;
+  /// Youngest offered: this year (user 2026-12-04：可以填的年太少，照一般 App
+  /// 什麼年都能選；同齡參考範圍沒涵蓋的年齡就不顯示)。
+  static int maxBirthYear(int thisYear) => thisYear;
 
   final int? birthYear;
   final FitnessSex? sex;

@@ -120,6 +120,8 @@ flutter:
     - assets/images/
     - assets/images/games/
     - assets/translations/
+    # 問銀足: fixed Q&A bank (offline, no AI).
+    - assets/ask/
     # Same-age reference ranges for the fitness mini tests (empty until filled in).
     - assets/norms/
     # App 圖示 picker previews (256px; the full-size sources next to them are not bundled).

@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:silversole/shared/widgets/calib_need_banner.dart';
+import 'package:silversole/shared/widgets/weekly_missions_card.dart';
+import 'package:silversole/shared/providers/weekly_missions_provider.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/foot_check_rating.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
@@ -11,6 +14,7 @@ import 'package:silversole/shared/providers/home_data_providers.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 import 'package:silversole/shared/widgets/foot_health_check_card.dart'
     show lastFootCheckDate;
 import 'package:silversole/shared/widgets/home_hello.dart';
@@ -63,12 +67,16 @@ class HomeBody extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
               const _FootCheckHero(),
+              const CalibNeedBanner(),
               const SizedBox(height: AppSpacing.base),
               const _ExerciseCard(),
               const SizedBox(height: AppSpacing.base),
               const _InsoleRow(),
               const SizedBox(height: AppSpacing.md),
               const _MissionRow(),
+              // user 12/4：每個外觀都要有週任務。
+              const SizedBox(height: AppSpacing.md),
+              const WeeklyMissionsCard(),
               // The raw IMU traces (twelve channel names) are an engineering
               // view: only with developer mode on (seven taps on the firmware
               // title).
@@ -164,7 +172,7 @@ class _ExerciseCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(exerciseTodayProvider);
+    final today = ref.watch(exerciseWeekProvider);
     final scheme = context.colorScheme;
 
     return AppCard(
@@ -172,7 +180,7 @@ class _ExerciseCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'today_exercise'.tr(),
+            'weekly_exercise'.tr(),
             style: context.textTheme.titleMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -208,8 +216,8 @@ class _ExerciseCard extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           Text(
             today.reached
-                ? 'exercise_reached'.tr()
-                : 'exercise_remaining'.tr(args: ['${today.remaining}']),
+                ? 'weekly_exercise_reached'.tr()
+                : 'weekly_exercise_remaining'.tr(args: ['${today.remaining}']),
             style: context.textTheme.bodyLarge,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -318,9 +326,18 @@ class _MissionRow extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'today_mission'.tr(),
-                    style: context.textTheme.titleMedium,
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'today_mission'.tr(),
+                        style: context.textTheme.titleMedium,
+                      ),
+                      const EarlyAccessTag(),
+                      const AiCoachTag(),
+                    ],
                   ),
                   Text(
                     left == null

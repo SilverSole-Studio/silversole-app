@@ -4,6 +4,7 @@ import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/models/gait_analysis_data.dart';
 import 'package:silversole/shared/models/mobility_card.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
 import 'package:silversole/shared/widgets/gait/gait_charts.dart';
 import 'package:silversole/shared/widgets/gait/gait_topic_sheet.dart';
@@ -22,7 +23,16 @@ import 'package:silversole/shared/widgets/theme_two/mascot_card.dart';
 /// which opens with a banner that says so and cannot be dismissed, or the
 /// wearer's own figures.
 class GaitAnalysisPanelT2 extends StatelessWidget {
-  const GaitAnalysisPanelT2({super.key, required this.snapshot, this.mobility});
+  const GaitAnalysisPanelT2({
+    super.key,
+    required this.snapshot,
+    this.mobility,
+    this.demo = false,
+  });
+
+  /// Made-up demo days (no day on record yet): the banner says so instead of
+  /// "still being tuned".
+  final bool demo;
 
   /// The "sample data" banner, for tests.
   static const sampleBannerKey = Key('gait-sample-banner-t2');
@@ -52,7 +62,7 @@ class GaitAnalysisPanelT2 extends StatelessWidget {
         // beside it.
         if (mobility case final MobilityGraded card)
           MascotCard(child: AiWeeklyCardBody(mobility: card, mascot: true)),
-        _SampleBanner(beta: !snapshot.isSample),
+        _SampleBanner(beta: !snapshot.isSample && !demo),
         if (mobility case final card?)
           MascotCard(child: MobilityCardView(card: card)),
         if (snapshot.isPending)
@@ -63,7 +73,11 @@ class GaitAnalysisPanelT2 extends StatelessWidget {
           if (snapshot.showsWeeklyTrends) ...[
             _GroupLabel(snapshot.chartLabelKey.tr()),
             GaitWeeklyTrendCards(
-              weeks: snapshot.scale == GaitScale.month ? 4 : 12,
+              weeks: switch (snapshot.scale) {
+                GaitScale.month => 4,
+                GaitScale.year => 52,
+                _ => 12,
+              },
             ),
           ],
 
@@ -140,17 +154,32 @@ class _SampleBanner extends StatelessWidget {
           Icon(Icons.info_outline, color: context.mascot.flame),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              (beta ? 'gait_beta_banner' : 'gait_sample_banner').tr(),
-              style: context.textTheme.titleSmall?.copyWith(
-                color: context.mascot.ink,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                if (beta) const EarlyAccessTag(),
+                Text(
+                  (beta ? 'gait_beta_banner' : 'gait_sample_banner').tr(),
+                  style: context.textTheme.titleSmall?.copyWith(
+                    color: context.mascot.ink,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// The "this is a demo" line, for the overview tab.
+class GaitDemoBannerT2 extends StatelessWidget {
+  const GaitDemoBannerT2({super.key});
+
+  @override
+  Widget build(BuildContext context) => const _SampleBanner();
 }
 
 /// Shown instead of the figures while a scale has too few days behind it.

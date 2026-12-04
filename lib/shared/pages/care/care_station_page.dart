@@ -60,7 +60,9 @@ class _CareStationPageState extends ConsumerState<CareStationPage> {
   Widget build(BuildContext context) {
     final staff = ref.watch(careStaffProvider);
     final orgs = staff.value?.orgs ?? const [];
-    final orgId = orgs.isEmpty ? null : orgs[_orgIndex.clamp(0, orgs.length - 1)].id;
+    final orgId = orgs.isEmpty
+        ? null
+        : orgs[_orgIndex.clamp(0, orgs.length - 1)].id;
 
     return Scaffold(
       backgroundColor: context.careBackground,
@@ -74,9 +76,7 @@ class _CareStationPageState extends ConsumerState<CareStationPage> {
       ),
       body: SafeArea(
         child: orgId == null
-            ? _Message(
-                staff.isLoading ? null : 'care_error'.tr(),
-              )
+            ? _Message(staff.isLoading ? null : 'care_error'.tr())
             : _Body(
                 orgId: orgId,
                 orgs: orgs,
@@ -306,7 +306,9 @@ class _Tabs extends StatelessWidget {
               decoration: BoxDecoration(
                 color: on ? scheme.primary : Colors.transparent,
                 borderRadius: BorderRadius.circular(AppPaletteT2.cardRadius),
-                border: on ? Border.all(color: scheme.outline, width: 2.5) : null,
+                border: on
+                    ? Border.all(color: scheme.outline, width: 2.5)
+                    : null,
               ),
               child: Text(
                 label,
@@ -329,7 +331,10 @@ class _Tabs extends StatelessWidget {
         color: scheme.surface,
       ),
       child: Row(
-        children: [item(0, 'care_tab_live'.tr()), item(1, 'care_tab_week'.tr())],
+        children: [
+          item(0, 'care_tab_live'.tr()),
+          item(1, 'care_tab_week'.tr()),
+        ],
       ),
     );
   }
@@ -387,9 +392,9 @@ class _FallCardState extends ConsumerState<_FallCard> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (res is Error) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('care_error'.tr())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('care_error'.tr())));
     }
   }
 
@@ -611,7 +616,9 @@ class CareAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final first = name.trim().isEmpty ? '?' : String.fromCharCode(name.trim().runes.first);
+    final first = name.trim().isEmpty
+        ? '?'
+        : String.fromCharCode(name.trim().runes.first);
     return Container(
       width: size,
       height: size,

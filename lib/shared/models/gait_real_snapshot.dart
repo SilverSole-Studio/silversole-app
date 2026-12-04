@@ -7,6 +7,7 @@ int gaitDaysNeeded(GaitScale scale) => switch (scale) {
   GaitScale.week => 1,
   GaitScale.month => 7,
   GaitScale.quarter => 28,
+  GaitScale.year => 28,
 };
 
 /// One bucket of days: their sum, how many had data, and those days
@@ -29,6 +30,7 @@ GaitSnapshot realGaitSnapshot({
     GaitScale.week => _buckets(history, today, count: 7, days: 1),
     GaitScale.month => _buckets(history, today, count: 4, days: 7),
     GaitScale.quarter => _buckets(history, today, count: 12, days: 7),
+    GaitScale.year => _buckets(history, today, count: 52, days: 7),
   };
   final daysWithData = buckets.fold(0, (n, b) => n + b.days);
   final need = gaitDaysNeeded(scale);
@@ -69,6 +71,7 @@ GaitSnapshot realGaitSnapshot({
       GaitScale.week => 'gait_hero_steps_week',
       GaitScale.month => 'gait_hero_steps_month',
       GaitScale.quarter => 'gait_hero_steps_quarter',
+      GaitScale.year => 'gait_hero_steps_year',
     },
     heroValue: (window.steps / daysWithData).round().toString(),
     heroUnitKey: 'gait_unit_steps',
@@ -77,6 +80,7 @@ GaitSnapshot realGaitSnapshot({
       GaitScale.week => 'gait_sect_daily_steps',
       GaitScale.month => 'gait_sect_four_weeks',
       GaitScale.quarter => 'gait_sect_twelve_weeks',
+      GaitScale.year => 'gait_sect_year',
     },
     series: [for (final b in _charted(scale, buckets)) _dailySteps(b) ?? 0],
     seriesStep: 100,

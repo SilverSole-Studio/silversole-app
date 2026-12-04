@@ -4,8 +4,10 @@ import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:silversole/core/data/save_service.dart';
 import 'package:silversole/core/missions/game_activity_store.dart';
+import 'package:silversole/core/park/park_log.dart';
 import 'package:silversole/shared/providers/connected_sole_provider.dart';
 import 'package:silversole/shared/providers/diamonds_provider.dart';
+import 'package:silversole/shared/providers/park_log_provider.dart';
 
 /// The game rounds of the last few days, kept on the phone: what the games
 /// report through `gameActivity` (see `PlazaBridge.gameActivity`).
@@ -63,7 +65,17 @@ Future<Map<String, Object>> recordGameActivity(
   WidgetRef ref,
   List<dynamic> args,
 ) async {
-  final activity = GameActivity.tryParse(args.firstOrNull, clock.now());
+  final first = args.firstOrNull;
+  // 公園晨操 also sends what it measured: `park: {date, chairStands, oneLeg}`.
+  // Kept apart from the round itself; a bad `park` is dropped and never fails
+  // the round.
+  if (first is Map && first['slug'] == 'park') {
+    final park = ParkRecord.tryParse(first['park']);
+    if (park != null) {
+      await ref.read(parkLogProvider.notifier).record(park);
+    }
+  }
+  final activity = GameActivity.tryParse(first, clock.now());
   if (activity == null) return const {'ok': false};
   final repeat = ref.read(gameActivityProvider).isRepeat(activity);
   final saved = await ref.read(gameActivityProvider.notifier).record(activity);

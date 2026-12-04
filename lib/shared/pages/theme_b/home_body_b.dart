@@ -4,14 +4,17 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:silversole/shared/widgets/calib_need_banner.dart';
+import 'package:silversole/shared/widgets/weekly_missions_card.dart';
+import 'package:silversole/shared/providers/weekly_missions_provider.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/foot_check_rating.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/pages/daily_missions_bottom_modal.dart';
 import 'package:silversole/shared/providers/home_data_providers.dart';
-import 'package:silversole/shared/providers/home_tab_provider.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 import 'package:silversole/shared/widgets/foot_health_check_card.dart'
     show lastFootCheckDate;
 import 'package:silversole/shared/widgets/home_hello.dart';
@@ -68,6 +71,7 @@ class HomeBodyB extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
               const _Ring(),
+              const CalibNeedBanner(),
               const SizedBox(height: 14),
               FilledButton.icon(
                 onPressed: () => context.push('/foot-check'),
@@ -101,10 +105,12 @@ class HomeBodyB extends ConsumerWidget {
               const _ExerciseTile(),
               const _SectionHead(),
               const _Tasks(),
+              // user 12/4：每個外觀都要有週任務。
+              const SizedBox(height: 24),
+              const WeeklyMissionsCard(),
               const SizedBox(height: 24),
               const _InsoleTile(),
-              const SizedBox(height: 28),
-              const _TownCard(),
+              // 粗哥小鎮入口拿掉：跟底下「遊戲」分頁重複（user 12/3，各外觀對齊）。
             ],
           ),
         ),
@@ -290,7 +296,7 @@ class _ExerciseTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(exerciseTodayProvider);
+    final today = ref.watch(exerciseWeekProvider);
     return AppCard(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(
@@ -300,7 +306,7 @@ class _ExerciseTile extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'today_exercise'.tr(),
+                  'weekly_exercise'.tr(),
                   style: context.textTheme.titleMedium?.copyWith(
                     color: AppPaletteB.muted,
                   ),
@@ -308,8 +314,10 @@ class _ExerciseTile extends ConsumerWidget {
               ),
               Text(
                 today.reached
-                    ? 'exercise_reached'.tr()
-                    : 'exercise_remaining'.tr(args: ['${today.remaining}']),
+                    ? 'weekly_exercise_reached'.tr()
+                    : 'weekly_exercise_remaining'.tr(
+                        args: ['${today.remaining}'],
+                      ),
                 style: context.textTheme.titleSmall?.copyWith(
                   color: AppPaletteB.mint,
                 ),
@@ -390,9 +398,20 @@ class _SectionHead extends ConsumerWidget {
         textBaseline: TextBaseline.alphabetic,
         children: [
           Expanded(
-            child: Text(
-              'today_mission'.tr(),
-              style: context.textTheme.headlineMedium?.copyWith(fontSize: 22),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'today_mission'.tr(),
+                  style: context.textTheme.headlineMedium?.copyWith(
+                    fontSize: 22,
+                  ),
+                ),
+                const EarlyAccessTag(),
+                const AiCoachTag(),
+              ],
             ),
           ),
           if (lines != null) ...[
@@ -562,95 +581,6 @@ class _InsoleTile extends ConsumerWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _TownCard extends ConsumerWidget {
-  const _TownCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 132),
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            gradient: const LinearGradient(
-              colors: [Color(0xFF34290F), Color(0xFF4A3512)],
-            ),
-            border: Border.all(color: const Color(0xFF5B4720), width: 1.5),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'home_town_title'.tr(),
-                style: context.textTheme.displaySmall,
-              ),
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.only(right: 120),
-                child: Text(
-                  'home_town_hint'.tr(),
-                  style: context.textTheme.bodyLarge?.copyWith(
-                    color: const Color(0xFFDCCB9A),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: 150,
-                child: FilledButton(
-                  onPressed: () => ref
-                      .read(homeTabProvider.notifier)
-                      .select(HomeTabNotifier.games),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 52),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    'home_town_go'.tr(),
-                    style: context.textTheme.titleLarge?.copyWith(
-                      color: AppPaletteB.onYellow,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Positioned(
-          right: 16,
-          top: -26,
-          child: Transform.rotate(
-            angle: 0.07,
-            child: Container(
-              width: 120,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppPaletteB.text, width: 3),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x80000000),
-                    blurRadius: 20,
-                    offset: Offset(0, 8),
-                  ),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Image.asset(
-                'assets/mascot-assets/cards/card_hop.webp',
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

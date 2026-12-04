@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:silversole/shared/widgets/reminder_first_ask.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:silversole/constants.dart';
@@ -59,6 +60,7 @@ class _Mission {
 /// The icon of each mission in [MissionCatalog].
 const _missionIcons = <String, IconData>{
   MissionCatalog.footCheck: LucideIcons.scanLine,
+  MissionCatalog.checkup: LucideIcons.heartPulse,
   'walkgroup': LucideIcons.users,
   'bike': LucideIcons.bike,
   'canoe': LucideIcons.ship,
@@ -104,41 +106,9 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _askFirstTime());
   }
 
-  /// The first time the sheet opens: asks whether to send a reminder every
-  /// morning. Closing the dialog any other way than a button leaves it
-  /// unanswered and it is asked again next time; the system's own permission
-  /// prompt follows only after a yes.
-  Future<void> _askFirstTime() async {
-    final settings = await ref.read(reminderSettingsProvider.future);
-    if (!mounted || settings.asked) return;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        key: const Key('reminder_ask_dialog'),
-        title: Text('reminder_ask_title'.tr()),
-        content: Text('reminder_ask_body'.tr()),
-        actions: [
-          TextButton(
-            key: const Key('reminder_ask_no'),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text('reminder_ask_no'.tr()),
-          ),
-          FilledButton(
-            key: const Key('reminder_ask_yes'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text('reminder_ask_yes'.tr()),
-          ),
-        ],
-      ),
-    );
-    if (yes == null || !mounted) return;
-    final notifier = ref.read(reminderSettingsProvider.notifier);
-    if (yes) {
-      await notifier.enable();
-    } else {
-      await notifier.declineFirstAsk();
-    }
-  }
+  /// Asked when the app first opens; here again only for anyone who closed
+  /// that dialog without answering.
+  Future<void> _askFirstTime() => askReminderFirstTime(context, ref);
 
   /// The line under a mission still to do: for a weak spot the coach found, one
   /// plain sentence with no figures (and, for a game that worked before, one
@@ -165,16 +135,15 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
     required bool done,
   }) {
     final id = item.id;
-    final isCheck = id == MissionCatalog.footCheck;
+    final isCheck =
+        id == MissionCatalog.checkup || id == MissionCatalog.footCheck;
     final title = MissionCatalog.titleKey(id).tr();
     return _Mission(
       icon: _missionIcons[id] ?? LucideIcons.circle,
       title: title,
       // A finished row says so, whatever the plan wrote; the AI's reason is
       // for the missions still to do.
-      subtitle: done
-          ? 'mission_done'.tr()
-          : _subtitle(item, isCheck: isCheck),
+      subtitle: done ? 'mission_done'.tr() : _subtitle(item, isCheck: isCheck),
       completed: done,
       detail: done || item.why == null ? null : explanationText(item.why!),
       onGo: done
@@ -182,7 +151,7 @@ class _DailyMissionsSheetState extends ConsumerState<DailyMissionsSheet> {
           : () {
               final router = GoRouter.of(context);
               Navigator.of(context).pop();
-              if (isCheck) {
+              if (id == MissionCatalog.footCheck) {
                 router.push('/foot-check');
               } else {
                 router.push(
@@ -352,7 +321,11 @@ class _MissionRowState extends State<_MissionRow> {
               Text(mission.subtitle, style: muted),
               if (detail != null && _open) ...[
                 const SizedBox(height: AppSpacing.xs),
-                Text(detail, key: const Key('mission_why_detail'), style: muted),
+                Text(
+                  detail,
+                  key: const Key('mission_why_detail'),
+                  style: muted,
+                ),
               ],
             ],
           ),

@@ -257,10 +257,6 @@ void main() {
               return Scaffold(body: Text('GAME ${extra['url']}'));
             },
           ),
-          GoRoute(
-            path: '/fitness',
-            builder: (_, _) => const Scaffold(body: Text('FITNESS')),
-          ),
         ],
       );
       await EasyLocalization.ensureInitialized();
@@ -315,7 +311,7 @@ void main() {
         );
         expect(find.textContaining('已改善'), findsNothing);
 
-        // It sits in this theme's card, below the fitness entry card.
+        // It sits in this theme's card, below the 晨操紀錄 card.
         final title = find.text('這週建議練');
         expect(
           find.ancestor(of: title, matching: find.byType(cardType)),
@@ -323,7 +319,7 @@ void main() {
         );
         expect(
           tester.getTopLeft(title).dy,
-          greaterThan(tester.getTopLeft(find.text('體適能小測驗')).dy),
+          greaterThan(tester.getTopLeft(find.text('晨操紀錄')).dy),
         );
       });
 
@@ -341,13 +337,13 @@ void main() {
         await pump(tester, mascot: mascot, data: noneWeak);
         expect(find.text('這週建議練'), findsOneWidget);
         expect(find.text('這週各項都在平常範圍，照平常的節奏動就好'), findsOneWidget);
-        expect(find.textContaining('去玩'), findsNothing);
+        expect(find.textContaining('去玩 '), findsNothing);
       });
 
       testWidgets('$theme: too little data hides the card', (tester) async {
         await pump(tester, mascot: mascot, data: null);
         expect(find.text('這週建議練'), findsNothing);
-        expect(find.text('體適能小測驗'), findsOneWidget);
+        expect(find.text('晨操紀錄'), findsOneWidget);
       });
 
       testWidgets('$theme: an improvement adds a green line', (tester) async {

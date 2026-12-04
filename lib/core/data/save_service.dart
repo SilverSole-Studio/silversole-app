@@ -20,11 +20,15 @@ enum LocalSavableKey {
   lastFootCheck('last_foot_check'),
   gaitHistory('gait_history'),
   gameActivity('game_activity'),
+  // 公園晨操紀錄：一天一筆（坐下站起、單腳站），留 90 天；只存在這支手機。
+  parkLog('park_log'),
   dailyMissionPlan('daily_mission_plan'),
   // The old 每日任務-only consent. Read once to carry a "no" over; never written
   // any more (see AiMissionsConsentNotifier).
   aiMissionsConsent('ai_missions_consent'),
   aiFeaturesConsent('ai_features_consent'),
+  // 2026-12-03：去識別化後用於改進分析與同齡參考範圍（另外勾，可關）。
+  dataImproveConsent('data_improve_consent'),
   weeklyGaitSummary('weekly_gait_summary'),
   fakeSubscription('fake_subscription'),
   diamondExercise('diamond_exercise'),
@@ -43,7 +47,10 @@ enum LocalSavableKey {
   personalHead('personal_head'),
   // 健康站校正存檔 per sole (identityKey → record); phone only. See
   // lib/core/ble/sole_calibration.dart.
-  soleCalib('sole_calib');
+  soleCalib('sole_calib'),
+  // 週任務：每天看到做完幾個今日任務、開過的寶箱（等網頁錢包來領金幣）。
+  missionDoneTally('mission_done_tally'),
+  walletGrants('wallet_grants');
 
   const LocalSavableKey(this.value);
 

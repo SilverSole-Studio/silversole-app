@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:silversole/shared/pages/ai_consent_page.dart';
+import 'package:silversole/shared/widgets/reminder_first_ask.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:silversole/core/theme/app_theme_variant.dart';
@@ -15,6 +17,7 @@ import 'package:silversole/shared/pages/theme_c/home_body_c.dart';
 import 'package:silversole/shared/pages/theme_two/analytics_page_t2.dart';
 import 'package:silversole/shared/pages/theme_two/home_body_t2.dart';
 import 'package:silversole/shared/pages/theme_two/map_page_t2.dart';
+import 'package:silversole/shared/providers/sole_calibration_provider.dart';
 import 'package:silversole/shared/providers/home_tab_provider.dart';
 import 'package:silversole/shared/providers/theme_variant_provider.dart';
 import 'package:silversole/shared/widgets/app_navigation_bar.dart';
@@ -77,10 +80,15 @@ class _HomePageState extends ConsumerState<HomePage> {
         case UpdateRoute.play:
           await PlayInAppUpdate.checkForUpdate();
         case UpdateRoute.github:
-          showUpdateVersionDialog(context);
+          await showUpdateVersionDialog(context);
         case UpdateRoute.none:
           break;
       }
+      // After the update prompt (if any) is closed, so the two never stack:
+      // the morning reminder is asked on first open (user 12/3).
+      // 第一次開 App：先「隱私與資料」一頁（user 12/4），再問早上提醒。
+      if (mounted) await askPrivacyFirstTime(context, ref);
+      if (mounted) await askReminderFirstTime(context, ref);
     });
   }
 
@@ -90,6 +98,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget build(BuildContext context) {
     // Each theme owns its own home implementation; the rest of the tabs are
     // shared until they get a mascot version too.
+    // Watches the soles' calibration while the app is open, in every look
+    // (user 12/3：第一次＋讀數怪才叫).
+    ref.watch(soleDriftWatcherProvider);
     final variant = ref.watch(themeVariantProvider);
     final isMascot = variant == AppThemeVariant.mascot;
     final pages = [

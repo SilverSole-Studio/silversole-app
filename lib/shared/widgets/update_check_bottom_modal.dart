@@ -54,7 +54,7 @@ Future<void> showUpdateVersionDialog(BuildContext context) async {
     });
   }
 
-  showModalBottomSheet(
+  await showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,

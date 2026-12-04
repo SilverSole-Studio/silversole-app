@@ -231,6 +231,10 @@ class GaitTrendChart extends StatelessWidget {
           barWidth: 2.5,
           dashArray: dashed ? const [5, 4] : null,
           dotData: FlDotData(
+            // A year of weeks is too many dots to tell apart: only the last
+            // (still running) one is drawn, the rest is the line itself.
+            checkToShowDot: (spot, _) =>
+                values.length <= 16 || spot.x.round() == values.length - 1,
             getDotPainter: (spot, _, _, _) {
               final index = spot.x.round();
               // The last bucket is still running: hollow, so it reads as not

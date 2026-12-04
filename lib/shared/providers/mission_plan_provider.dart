@@ -6,6 +6,7 @@ import 'package:silversole/core/data/save_service.dart';
 import 'package:silversole/core/gait/daily_gait.dart';
 import 'package:silversole/core/gait/gait_history.dart';
 import 'package:silversole/core/missions/game_activity_store.dart';
+import 'package:silversole/core/missions/mission_catalog.dart';
 import 'package:silversole/core/missions/mission_plan.dart';
 import 'package:silversole/core/missions/rule_planner.dart';
 import 'package:silversole/shared/providers/gait_providers.dart';
@@ -112,23 +113,58 @@ class TodayMissionPlanNotifier extends AsyncNotifier<MissionPlan> {
     );
     if (decoded != null &&
         decoded.day == gaitDateKey(today) &&
-        decoded.items.length >= missionsPerDay) {
+        decoded.items.length >= missionsPerDay &&
+        decoded.items.any((i) => i.id == MissionCatalog.checkup)) {
       return decoded;
     }
 
     final inputs = await loadPlanInputs(today: today, realGait: realGait);
-    final plan = inputs.planFor(today);
+    // Today's plan from an older build (three missions, or the foot check
+    // where the health check now is): keep its games so nothing already
+    // done drops off the list, and only add what is missing.
+    final earlier = decoded != null && decoded.day == gaitDateKey(today)
+        ? decoded.items
+        : const <MissionPlanItem>[];
+    final plan = _topUp(inputs.planFor(today), earlier);
     await _trySave(LocalSavableKey.dailyMissionPlan, plan.encode());
-    // Count the days a game was put in for a weak spot.
+    // Count the days a game was put in for a weak spot — once a day: a
+    // mission kept from today's earlier plan was counted when it was made.
     var effects = inputs.effects;
     for (final item in plan.items) {
-      if (item.focus != null) effects = effects.withPick(item.focus!, item.id);
+      if (item.focus == null) continue;
+      if (earlier.any((e) => e.id == item.id && e.focus == item.focus)) {
+        continue;
+      }
+      effects = effects.withPick(item.focus!, item.id);
     }
     if (effects != inputs.effects) {
       await _trySave(LocalSavableKey.gameEffects, effects.encode());
     }
     return plan;
   }
+}
+
+/// [fresh] with today's [earlier] missions kept: the health check first, then
+/// the earlier games, then [fresh]'s own until there are [missionsPerDay].
+/// An earlier plan's foot check is dropped: it is no longer a mission.
+MissionPlan _topUp(MissionPlan fresh, List<MissionPlanItem> earlier) {
+  if (earlier.isEmpty) return fresh;
+  final items = <MissionPlanItem>[];
+  void add(MissionPlanItem item) {
+    if (items.length < missionsPerDay && !items.any((i) => i.id == item.id)) {
+      items.add(item);
+    }
+  }
+
+  fresh.items.where((i) => i.id == MissionCatalog.checkup).forEach(add);
+  earlier.where((i) => i.id != MissionCatalog.footCheck).forEach(add);
+  fresh.items.forEach(add);
+  return MissionPlan(
+    day: fresh.day,
+    source: fresh.source,
+    greeting: fresh.greeting,
+    items: items,
+  );
 }
 
 /// Saves, ignoring a phone that cannot: the plan is still the one shown.

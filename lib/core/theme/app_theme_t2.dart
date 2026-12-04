@@ -49,7 +49,7 @@ ThemeData appThemeT2() {
     AppSkin(
       scheme: scheme,
       fontFamily: AppTypography.mascotFontFamily,
-      scaffoldColor: c.canvas,
+      scaffoldColor: AppPaletteT2.paper,
       // Reuse the functional accents; this theme overrides what it needs.
       extensions: <ThemeExtension<dynamic>>[
         AppTokens.of(Brightness.light),
@@ -59,7 +59,9 @@ ThemeData appThemeT2() {
       // The outline, not a blurred shadow, is what reads as "card" here.
       cardColor: c.card,
       cardSide: outline,
-      sheetColor: c.canvas,
+      // Sheets are cream like the cards: the grass green is only for the page
+      // the cards sit on (user 2026-12-03：底下彈上來的視窗底不要用綠色).
+      sheetColor: c.card,
       filledSide: BorderSide.none,
       filledDecoration: (states) {
         final off = states.contains(WidgetState.disabled);

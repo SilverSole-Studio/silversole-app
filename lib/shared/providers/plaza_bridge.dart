@@ -53,6 +53,11 @@ abstract final class PlazaBridge {
   static const String mpSession = 'mpSession';
   static const String dailyMissions = 'dailyMissions';
 
+  /// Page → app, no arguments: resolves to `[{id, gold, at}]`, the weekly
+  /// chests opened in the app (`WalletGrant`). The page's wallet adds the
+  /// gold of each [id] it has not paid yet.
+  static const String walletGrants = 'walletGrants';
+
   /// Page → app: a 健康站校正 the page just made, to be kept per sole (see
   /// `sole_calibration.dart`). Resolves to `{ok: bool}`.
   static const String soleCalibSave = 'soleCalibSave';

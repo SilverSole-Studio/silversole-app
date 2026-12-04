@@ -81,6 +81,7 @@ class PressureDemoScope extends ConsumerStatefulWidget {
     super.key,
     required this.builder,
     this.showMenu = true,
+    this.autoDemoWhenIdle = false,
   });
 
   final PressureDemoBuilder builder;
@@ -88,6 +89,11 @@ class PressureDemoScope extends ConsumerStatefulWidget {
   /// Whether the sample menu is offered. False hides it and makes sure no
   /// sample is playing, so only live telemetry reaches [builder].
   final bool showMenu;
+
+  /// When true, the first bundled sample loops by itself while no sole is
+  /// sending anything, and stops as soon as live data arrives — so an empty
+  /// screen shows what the map looks like instead of a blank pair of feet.
+  final bool autoDemoWhenIdle;
 
   @override
   ConsumerState<PressureDemoScope> createState() => _PressureDemoScopeState();
@@ -102,6 +108,13 @@ class _PressureDemoScopeState extends ConsumerState<PressureDemoScope> {
   /// Bumped per selection so a slow asset load cannot revive a motion the user
   /// has already switched away from.
   int _loadId = 0;
+
+  /// Whether the current sample was started by [PressureDemoScope.autoDemoWhenIdle]
+  /// rather than picked from the menu; only an automatic one yields to live data.
+  bool _auto = false;
+
+  /// Set once the menu stops a sample, so the idle demo does not restart it.
+  bool _stoppedByUser = false;
 
   @override
   void didUpdateWidget(PressureDemoScope oldWidget) {
@@ -119,7 +132,8 @@ class _PressureDemoScopeState extends ConsumerState<PressureDemoScope> {
   }
 
   /// Starts looping [motion], or returns to live telemetry when null.
-  Future<void> _select(DemoMotion? motion) async {
+  Future<void> _select(DemoMotion? motion, {bool auto = false}) async {
+    _auto = auto && motion != null;
     _ticker?.cancel();
     _ticker = null;
     final loadId = ++_loadId;
@@ -133,7 +147,11 @@ class _PressureDemoScopeState extends ConsumerState<PressureDemoScope> {
     final clip = await _loadClip(motion.asset);
     if (!mounted || loadId != _loadId) return;
     if (clip == null) {
-      setState(() => _motion = null);
+      // An auto demo that cannot load is not tried again every frame.
+      setState(() {
+        _motion = null;
+        if (auto) _stoppedByUser = true;
+      });
       return;
     }
     setState(() => _clip = clip);
@@ -166,6 +184,21 @@ class _PressureDemoScopeState extends ConsumerState<PressureDemoScope> {
     final clipLeft = clip?.left;
     final liveLeft = leftImu.isNotEmpty ? leftImu.last.pressure : null;
 
+    if (widget.autoDemoWhenIdle) {
+      final idle = rightImu.isEmpty && leftImu.isEmpty;
+      if (idle && _motion == null && !_stoppedByUser) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _motion == null) {
+            _select(DemoMotion.values.first, auto: true);
+          }
+        });
+      } else if (!idle && _auto) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _auto) _select(null);
+        });
+      }
+    }
+
     return widget.builder(
       context,
       PressureReading(
@@ -195,7 +228,15 @@ class _PressureDemoScopeState extends ConsumerState<PressureDemoScope> {
       widget.showMenu
           ? Row(
               mainAxisAlignment: MainAxisAlignment.end,
-              children: [_DemoMenuButton(active: _motion, onSelect: _select)],
+              children: [
+                _DemoMenuButton(
+                  active: _motion,
+                  onSelect: (m) {
+                    _stoppedByUser = m == null;
+                    _select(m);
+                  },
+                ),
+              ],
             )
           : const SizedBox.shrink(),
     );

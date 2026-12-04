@@ -5,6 +5,7 @@ import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/models/gait_analysis_data.dart';
 import 'package:silversole/shared/models/mobility_card.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
 import 'package:silversole/shared/widgets/gait/gait_charts.dart';
 import 'package:silversole/shared/widgets/gait/gait_topic_sheet.dart';
@@ -26,7 +27,16 @@ import 'package:silversole/shared/widgets/section_card.dart';
 /// wearer's own figures. Every metric carries an ⓘ that explains what it is and
 /// what it cannot tell you.
 class GaitAnalysisPanel extends StatelessWidget {
-  const GaitAnalysisPanel({super.key, required this.snapshot, this.mobility});
+  const GaitAnalysisPanel({
+    super.key,
+    required this.snapshot,
+    this.mobility,
+    this.demo = false,
+  });
+
+  /// Made-up demo days (no day on record yet): the banner says so instead of
+  /// "still being tuned".
+  final bool demo;
 
   /// The "sample data" banner, for tests.
   static const sampleBannerKey = Key('gait-sample-banner');
@@ -55,7 +65,7 @@ class GaitAnalysisPanel extends StatelessWidget {
         // so, and the sample page has no week to talk about).
         if (mobility case final MobilityGraded card)
           SectionCard(child: AiWeeklyCardBody(mobility: card)),
-        _SampleBanner(beta: !snapshot.isSample),
+        _SampleBanner(beta: !snapshot.isSample && !demo),
         if (mobility case final card?)
           SectionCard(child: MobilityCardView(card: card)),
         if (snapshot.isPending)
@@ -66,7 +76,11 @@ class GaitAnalysisPanel extends StatelessWidget {
           if (snapshot.showsWeeklyTrends) ...[
             _GroupLabel(snapshot.chartLabelKey.tr()),
             GaitWeeklyTrendCards(
-              weeks: snapshot.scale == GaitScale.month ? 4 : 12,
+              weeks: switch (snapshot.scale) {
+                GaitScale.month => 4,
+                GaitScale.year => 52,
+                _ => 12,
+              },
             ),
           ],
 
@@ -125,6 +139,14 @@ class GaitAnalysisPanel extends StatelessWidget {
 /// Says, above everything else, that the figures are an example: the app does
 /// not measure gait yet. Tinted with the data-orange the sample-clip menu uses,
 /// so "sample" reads the same everywhere.
+/// The "this is a demo" line, for the overview tab.
+class GaitDemoBanner extends StatelessWidget {
+  const GaitDemoBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) => const _SampleBanner();
+}
+
 class _SampleBanner extends StatelessWidget {
   const _SampleBanner({this.beta = false});
 
@@ -151,9 +173,16 @@ class _SampleBanner extends StatelessWidget {
         children: [
           Icon(LucideIcons.info, color: tint),
           Expanded(
-            child: Text(
-              (beta ? 'gait_beta_banner' : 'gait_sample_banner').tr(),
-              style: context.textTheme.titleSmall,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.xs,
+              children: [
+                if (beta) const EarlyAccessTag(),
+                Text(
+                  (beta ? 'gait_beta_banner' : 'gait_sample_banner').tr(),
+                  style: context.textTheme.titleSmall,
+                ),
+              ],
             ),
           ),
         ],

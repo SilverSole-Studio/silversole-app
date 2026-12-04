@@ -5,6 +5,9 @@
 /// score: "how many points" needs a clinical scoring standard, so the three
 /// bands *are* the standard.
 ///
+/// The labels say how even the load was (很平均／稍微偏一邊／偏得比較多),
+/// not praise: until 12/3 every band was a praise word (好／很好／非常好).
+///
 /// Ordered weakest first: [level] is how many of the three segments the result
 /// panel fills.
 enum FootCheckRating {

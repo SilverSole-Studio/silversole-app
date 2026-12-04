@@ -96,8 +96,14 @@ class MissionPlanItem {
       const MapEquality<String, String>().equals(other.why?.args, why?.args);
 
   @override
-  int get hashCode =>
-      Object.hash(id, reason, focus, proven, why?.translationKey, why?.weeksKey);
+  int get hashCode => Object.hash(
+    id,
+    reason,
+    focus,
+    proven,
+    why?.translationKey,
+    why?.weeksKey,
+  );
 }
 
 /// The missions picked for one day. Made once, the first time the sheet opens

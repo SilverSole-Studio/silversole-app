@@ -9,6 +9,7 @@ import 'package:silversole/core/mp/mp_session.dart';
 import 'package:silversole/core/utils/game_camera_permission.dart';
 import 'package:silversole/core/utils/game_path.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
+import 'package:silversole/shared/providers/weekly_missions_provider.dart';
 import 'package:silversole/shared/providers/game_activity_provider.dart';
 import 'package:silversole/shared/providers/game_sole_forwarding.dart';
 import 'package:silversole/shared/providers/webview_lifecycle.dart';
@@ -167,6 +168,18 @@ class _GameWebViewPageState extends ConsumerState<GameWebViewPage>
                 );
                 if (!onGameSite || !mounted) return null;
                 return recordGameActivity(ref, args);
+              },
+            );
+            // Gold from the weekly chests, for the wallet to pay once.
+            controller.addJavaScriptHandler(
+              handlerName: PlazaBridge.walletGrants,
+              callback: (_) async {
+                final onGameSite = PlazaBridge.isGameOrigin(
+                  await controller.getUrl(),
+                  Constants.gameUrl,
+                );
+                if (!onGameSite || !mounted) return null;
+                return ref.read(walletGrantsProvider.notifier).answer();
               },
             );
           },

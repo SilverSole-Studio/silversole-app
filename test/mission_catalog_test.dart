@@ -19,17 +19,22 @@ void main() {
   final today = DateTime(2026, 11, 1, 10);
 
   group('MissionCatalog', () {
-    test('has the foot check and ten games, never the hidden stages', () {
-      expect(MissionCatalog.ids, hasLength(11));
-      expect(MissionCatalog.ids.first, 'foot_check');
-      expect(MissionCatalog.ids, isNot(contains('racer')));
-      expect(MissionCatalog.ids, isNot(contains('golf')));
-      expect(MissionCatalog.isKnown('golf'), isFalse);
-      expect(MissionCatalog.isGame('foot_check'), isFalse);
-    });
+    test(
+      'has the old foot check, the health check and ten games, never the hidden stages',
+      () {
+        expect(MissionCatalog.ids, hasLength(12));
+        expect(MissionCatalog.ids.take(2), ['foot_check', 'park']);
+        expect(MissionCatalog.ids, isNot(contains('racer')));
+        expect(MissionCatalog.ids, isNot(contains('golf')));
+        expect(MissionCatalog.isKnown('golf'), isFalse);
+        expect(MissionCatalog.isGame('park'), isFalse, reason: 'not rotated');
+        expect(MissionCatalog.isGame('foot_check'), isFalse);
+      },
+    );
 
     test('games open under game/<id>/, the foot check is not a web game', () {
       expect(MissionCatalog.gamePath('fish', today), 'game/fish/');
+      expect(MissionCatalog.gamePath('park', today), 'game/park/');
       expect(MissionCatalog.gamePath('foot_check', today), isNull);
       expect(MissionCatalog.gamePath('racer', today), isNull);
     });
@@ -76,10 +81,24 @@ void main() {
       expect(done('fish'), isTrue);
       expect(done('bike'), isFalse, reason: 'yesterday');
       expect(done('quiz'), isFalse);
-      expect(done('foot_check'), isFalse);
+      expect(done('park'), isFalse);
     });
 
-    test('the foot check is done only by a check finished today', () {
+    test('the health check is done only by a round of 公園晨操 today', () {
+      bool played(DateTime at) => MissionCatalog.isCompleted(
+        'park',
+        today: today,
+        activity: const GameActivityLog().add(
+          GameActivity(slug: 'park', seconds: 180, at: at),
+          today: today,
+        ),
+        lastFootCheck: null,
+      );
+      expect(played(DateTime(2026, 11, 1, 0, 1)), isTrue);
+      expect(played(DateTime(2026, 10, 31, 23, 59)), isFalse);
+    });
+
+    test('the old foot check is done only by a check finished today', () {
       bool done(DateTime takenAt) => MissionCatalog.isCompleted(
         'foot_check',
         today: today,
@@ -157,8 +176,8 @@ void main() {
       'the first open of the day makes a plan from the stored record and saves it',
       () async {
         final plan = await withClock(Clock.fixed(today), read);
-        expect(plan.items, hasLength(3));
-        expect(plan.items.first.id, 'foot_check');
+        expect(plan.items, hasLength(4));
+        expect(plan.items.first.id, 'park');
         expect(plan.day, '2026-11-01');
         expect(
           MissionPlan.tryDecode(
@@ -191,7 +210,7 @@ void main() {
     );
 
     test(
-      'a stored plan with under three known missions is made again',
+      'a stored plan with under four known missions is made again',
       () async {
         SharedPreferences.setMockInitialValues({
           LocalSavableKey.dailyMissionPlan.value:
@@ -199,7 +218,7 @@ void main() {
               '[{"id":"fish"},{"id":"golf"},{"id":"racer"}]}',
         });
         final plan = await withClock(Clock.fixed(today), read);
-        expect(plan.items, hasLength(3));
+        expect(plan.items, hasLength(4));
         expect(plan.items.every((i) => MissionCatalog.isKnown(i.id)), isTrue);
         expect(
           MissionPlan.tryDecode(
@@ -210,14 +229,49 @@ void main() {
       },
     );
 
-    test('a stored plan of three known missions is kept as it is', () async {
+    test(
+      "an older build's three-mission plan for today keeps its games, foot check first",
+      () async {
+        SharedPreferences.setMockInitialValues({
+          LocalSavableKey.dailyMissionPlan.value:
+              '{"day":"2026-11-01","source":"rule","items":'
+              '[{"id":"fish"},{"id":"quiz"},{"id":"pool"}]}',
+        });
+        final plan = await withClock(Clock.fixed(today), read);
+        expect(
+          [for (final i in plan.items) i.id],
+          ['park', 'fish', 'quiz', 'pool'],
+        );
+      },
+    );
+
+    test(
+      "today's plan with the old foot check gets the health check in its place",
+      () async {
+        SharedPreferences.setMockInitialValues({
+          LocalSavableKey.dailyMissionPlan.value:
+              '{"day":"2026-11-01","source":"rule","items":'
+              '[{"id":"foot_check"},{"id":"fish"},{"id":"quiz"},{"id":"pool"}]}',
+        });
+        final plan = await withClock(Clock.fixed(today), read);
+        expect(
+          [for (final i in plan.items) i.id],
+          ['park', 'fish', 'quiz', 'pool'],
+        );
+      },
+    );
+
+    test('a stored plan of four known missions is kept as it is', () async {
       SharedPreferences.setMockInitialValues({
         LocalSavableKey.dailyMissionPlan.value:
             '{"day":"2026-11-01","source":"rule","greeting":"hi","items":'
-            '[{"id":"fish"},{"id":"quiz"},{"id":"pool"}]}',
+            '[{"id":"park"},{"id":"fish"},{"id":"quiz"},{"id":"pool"}]}',
       });
       final plan = await withClock(Clock.fixed(today), read);
-      expect([for (final i in plan.items) i.id], ['fish', 'quiz', 'pool']);
+      expect(
+        [for (final i in plan.items) i.id],
+        ['park', 'fish', 'quiz', 'pool'],
+      );
       expect(plan.greeting, 'hi');
     });
 
@@ -228,8 +282,8 @@ void main() {
         failWrites: true,
       );
       final plan = await withClock(Clock.fixed(today), read);
-      expect(plan.items, hasLength(3));
-      expect(plan.items.first.id, MissionCatalog.footCheck);
+      expect(plan.items, hasLength(4));
+      expect(plan.items.first.id, MissionCatalog.checkup);
     });
 
     test('a plan that cannot be saved is still the one returned', () async {
@@ -239,7 +293,7 @@ void main() {
         failWrites: true,
       );
       final plan = await withClock(Clock.fixed(today), read);
-      expect(plan.items, hasLength(3));
+      expect(plan.items, hasLength(4));
       expect(plan.day, '2026-11-01');
     });
 
@@ -273,7 +327,8 @@ void main() {
               .encode(),
         });
         final plan = await withClock(Clock.fixed(today), read);
-        expect(plan.items.map((i) => i.id), isNot(contains('foot_check')));
+        // The foot check is on the list every day, even one done yesterday.
+        expect(plan.items.first.id, 'park');
         expect(plan.items.map((i) => i.id), isNot(contains('hop')));
       },
     );

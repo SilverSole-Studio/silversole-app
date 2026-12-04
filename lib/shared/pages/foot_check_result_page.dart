@@ -45,6 +45,10 @@ class FootCheckResultPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (report.calib case final calib?) ...[
+                _CalibLine(calib),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               Expanded(
                 child: SingleChildScrollView(
                   child: balance == null
@@ -63,6 +67,38 @@ class FootCheckResultPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One line on what the minute did for the soles' calibration.
+class _CalibLine extends StatelessWidget {
+  const _CalibLine(this.calib);
+
+  final StandCalibResult calib;
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = calib == StandCalibResult.done;
+    final color = ok
+        ? context.colorScheme.primary
+        : context.colorScheme.onSurfaceVariant;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          ok ? LucideIcons.circleCheck : LucideIcons.info,
+          size: 20,
+          color: color,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            'stand_calib_${calib.name}'.tr(),
+            style: context.textTheme.bodyLarge,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -120,6 +156,7 @@ class _Findings extends StatelessWidget {
               child: _GradeSegments(
                 key: FootCheckResultPage.gradeKey,
                 level: rating.level,
+                color: _ratingColor(context, rating),
               ),
             ),
             Text(
@@ -128,7 +165,7 @@ class _Findings extends StatelessWidget {
               style: context.isMascot
                   ? townHeroStyle(context, 40)
                   : context.textTheme.titleLarge.bold?.copyWith(
-                      color: context.tokens.success,
+                      color: _ratingColor(context, rating),
                     ),
             ),
           ],
@@ -187,11 +224,21 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
+/// Green only when the load is even; a lean is orange, never painted as good
+/// (user 12/3：健檢結果不能只有好、很好、非常好).
+Color _ratingColor(BuildContext context, FootCheckRating rating) =>
+    switch (rating) {
+      FootCheckRating.excellent => context.tokens.success,
+      FootCheckRating.veryGood => context.colorScheme.onSurfaceVariant,
+      FootCheckRating.good => context.tokens.dataOrange,
+    };
+
 /// [level] of three segments filled, each its own bar.
 class _GradeSegments extends StatelessWidget {
-  const _GradeSegments({super.key, required this.level});
+  const _GradeSegments({super.key, required this.level, required this.color});
 
   final int level;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +253,7 @@ class _GradeSegments extends StatelessWidget {
           Expanded(
             child: AppProgressBar(
               value: segment <= level ? 1 : 0,
-              color: context.tokens.success,
+              color: color,
             ),
           ),
       ],

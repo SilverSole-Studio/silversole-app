@@ -1,3 +1,13 @@
+import 'package:silversole/shared/widgets/gait/overview_cards.dart';
+import 'package:silversole/shared/widgets/gait/ai_weekly_card.dart';
+import 'package:silversole/shared/widgets/fitness/fitness_profile_editor.dart';
+import 'package:silversole/shared/providers/fitness_providers.dart';
+import 'package:silversole/shared/providers/last_foot_check_provider.dart';
+import 'package:silversole/shared/providers/overview_provider.dart';
+import 'package:silversole/shared/models/mobility_card.dart';
+import 'package:silversole/core/gait/overview_period.dart';
+import 'package:flutter/foundation.dart';
+import 'dart:io';
 import 'dart:async';
 
 import 'package:clock/clock.dart';
@@ -15,7 +25,8 @@ import 'package:silversole/shared/providers/coach_providers.dart';
 import 'package:silversole/shared/providers/gait_providers.dart';
 import 'package:silversole/shared/providers/settings_provider.dart';
 import 'package:silversole/shared/widgets/coach/coach_card_view.dart';
-import 'package:silversole/shared/widgets/fitness/fitness_entry_card.dart';
+import 'package:silversole/shared/widgets/ask/ask_entry_card.dart';
+import 'package:silversole/shared/widgets/park/park_log_card.dart';
 import 'package:silversole/shared/widgets/foot_pressure_heatmap.dart';
 import 'package:silversole/shared/widgets/gait/gait_panel.dart';
 import 'package:silversole/shared/widgets/gait/gait_raw_record_button.dart';
@@ -43,9 +54,35 @@ class AnalyticsPage extends ConsumerStatefulWidget {
 }
 
 class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
-  bool _showPressure = false;
-  FootView _feet = FootView.both;
+  /// 0 總覽、1 活力步態、2 足壓分佈 — the same three as the mascot look
+  /// (user 2026-12-03 分三個；12/4：每個外觀都要對齊).
+  int _tab = 0;
   GaitScale _scale = GaitScale.week;
+  OverviewRange _range = OverviewRange.week;
+
+  /// The birth-year prompt is shown at most once per app run.
+  static bool _profileAsked = false;
+
+  static final bool _inWidgetTest =
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _askProfile());
+  }
+
+  /// 同齡參考範圍一開始分析就要拿（user 12/3）：報告頁第一次打開時，出生年
+  /// 和性別都沒填就請填。Same as the mascot look.
+  Future<void> _askProfile() async {
+    if (_profileAsked || _inWidgetTest) return;
+    await ref.read(fitnessProfileProvider.notifier).ready;
+    if (!mounted) return;
+    final p = ref.read(fitnessProfileProvider);
+    if (p.birthYear != null || p.sex != null) return;
+    _profileAsked = true;
+    await showFitnessProfileSheet(context, ask: true);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,44 +113,28 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpacing.base,
             children: [
-              SegmentedButton<bool>(
+              SegmentedButton<int>(
                 showSelectedIcon: false,
                 segments: [
+                  ButtonSegment(value: 0, label: Text('report_overview'.tr())),
+                  ButtonSegment(value: 1, label: Text('vitality_gait'.tr())),
                   ButtonSegment(
-                    value: false,
-                    label: Text('vitality_gait'.tr()),
-                  ),
-                  ButtonSegment(
-                    value: true,
+                    value: 2,
                     label: Text('pressure_distribution'.tr()),
                   ),
                 ],
-                selected: {_showPressure},
-                onSelectionChanged: (s) =>
-                    setState(() => _showPressure = s.first),
+                selected: {_tab},
+                onSelectionChanged: (s) => setState(() => _tab = s.first),
               ),
-              if (_showPressure) ...[
-                SegmentedButton<FootView>(
-                  showSelectedIcon: false,
-                  style: SegmentedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  segments: [
-                    for (final f in FootView.values)
-                      ButtonSegment(
-                        value: f,
-                        label: Text(
-                          f.labelKey.tr(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  selected: {_feet},
-                  onSelectionChanged: (s) => setState(() => _feet = s.first),
-                ),
-                _PressurePanel(feet: _feet),
-              ] else ...[
+              if (_tab == 0)
+                _Overview(
+                  range: _range,
+                  onRange: (r) => setState(() => _range = r),
+                )
+              // 足壓只要一雙腳，不分左腳／右腳／雙腳（user 12/3）。
+              else if (_tab == 2)
+                const _PressurePanel(feet: FootView.both)
+              else ...[
                 SegmentedButton<GaitScale>(
                   showSelectedIcon: false,
                   style: SegmentedButton.styleFrom(
@@ -135,18 +156,104 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
                 ),
                 if (ref.watch(devToolsVisibleProvider))
                   const GaitRawRecordButton(),
-                const FitnessEntryCard(),
-                if (ref.watch(coachCardProvider).value case final coach?)
-                  CoachCardView(data: coach),
+                // AI 白話、晨操、教練搬到「總覽」，這裡只留細節（同吉祥物外觀）。
                 GaitAnalysisPanel(
                   snapshot: ref.watch(gaitViewSnapshotProvider(_scale)),
-                  mobility: ref.watch(mobilityCardProvider),
+                  demo: ref.watch(gaitIsDemoProvider),
                 ),
               ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 總覽, the same content as the mascot look's: the AI sentence with 問銀足's
+/// questions, the range switch, steps and the walking figures, the last foot
+/// pressure check, 晨操 and the coach.
+class _Overview extends ConsumerWidget {
+  const _Overview({required this.range, required this.onRange});
+
+  final OverviewRange range;
+  final ValueChanged<OverviewRange> onRange;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mobility = ref.watch(mobilityCardProvider);
+    final demo = ref.watch(gaitIsDemoProvider);
+    final coach = ref.watch(coachCardProvider).value;
+    final summary = ref.watch(overviewSummaryProvider(range));
+    final week = ref.watch(overviewSummaryProvider(OverviewRange.week));
+    final pct = week?.stepsChangePct;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.base,
+      children: [
+        if (demo) const GaitDemoBanner(),
+        if (mobility case final MobilityGraded card)
+          SectionCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AiWeeklyCardBody(mobility: card),
+                const SizedBox(height: AppSpacing.md),
+                const Divider(height: 1),
+                const SizedBox(height: AppSpacing.sm),
+                AskSuggestions(
+                  codes: [
+                    'K9',
+                    if (pct != null && pct >= 3) 'K1' else 'K4',
+                    'K8',
+                  ],
+                ),
+              ],
+            ),
+          ),
+        SegmentedButton<OverviewRange>(
+          showSelectedIcon: false,
+          style: SegmentedButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+          ),
+          segments: [
+            for (final r in OverviewRange.values)
+              ButtonSegment(
+                value: r,
+                label: Text(r.labelKey.tr(), maxLines: 1),
+              ),
+          ],
+          selected: {range},
+          onSelectionChanged: (s) => onRange(s.first),
+        ),
+        if (summary != null) ...[
+          OverviewStepsCard(summary: summary),
+          OverviewMetricsCard(summary: summary),
+        ],
+        if (ref.watch(lastFootCheckProvider) case final last?)
+          SectionCard(
+            child: Row(
+              children: [
+                const Icon(LucideIcons.footprints),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'overview_foot_last'.tr(
+                      args: [
+                        '${last.takenAt.toLocal().month}/${last.takenAt.toLocal().day}',
+                        last.rating.labelKey.tr(),
+                      ],
+                    ),
+                    style: context.textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const ParkLogCard(),
+        if (coach != null) CoachCardView(data: coach),
+        if (mobility is! MobilityGraded) const AskEntryCard(),
+      ],
     );
   }
 }

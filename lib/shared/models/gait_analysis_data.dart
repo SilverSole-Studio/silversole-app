@@ -15,7 +15,8 @@ library;
 enum GaitScale {
   week('range_week'),
   month('range_month'),
-  quarter('range_quarter');
+  quarter('range_quarter'),
+  year('range_year');
 
   const GaitScale(this.labelKey);
 
@@ -394,6 +395,8 @@ GaitSnapshot gaitSnapshot(GaitScale scale) => switch (scale) {
     stanceLeft: [51, 52, 53, 54],
     stanceRight: [49, 48, 47, 46],
   ),
+  // 年沒有另外的範例頁，沿用 90 天的（user 12/3：活力步態也加年）。
+  GaitScale.year => gaitSnapshot(GaitScale.quarter),
   GaitScale.quarter => const GaitSnapshot(
     scale: GaitScale.quarter,
     phase: GaitPhase.alert,

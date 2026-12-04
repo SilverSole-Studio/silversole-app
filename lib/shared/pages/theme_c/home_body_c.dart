@@ -5,12 +5,16 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:silversole/shared/widgets/calib_need_banner.dart';
+import 'package:silversole/shared/widgets/weekly_missions_card.dart';
+import 'package:silversole/shared/providers/weekly_missions_provider.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/pages/daily_missions_bottom_modal.dart';
 import 'package:silversole/shared/providers/home_data_providers.dart';
 import 'package:silversole/shared/providers/home_tab_provider.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 import 'package:silversole/shared/widgets/foot_health_check_card.dart'
     show lastFootCheckDate;
 import 'package:silversole/shared/widgets/home_hello.dart';
@@ -43,10 +47,14 @@ class HomeBodyC extends ConsumerWidget {
                   _Hello(),
                   SizedBox(height: 22),
                   _Sticky(),
+                  CalibNeedBanner(),
                   SizedBox(height: 26),
                   _Duo(),
                   SizedBox(height: 30),
                   _TodoPage(),
+                  // user 12/4：每個外觀都要有週任務。
+                  SizedBox(height: 30),
+                  WeeklyMissionsCard(),
                   SizedBox(height: 30),
                   _Ticket(),
                 ],
@@ -552,7 +560,7 @@ class _ExerciseSticker extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(exerciseTodayProvider);
+    final today = ref.watch(exerciseWeekProvider);
     return Transform.rotate(
       angle: -0.024,
       child: Material(
@@ -572,7 +580,7 @@ class _ExerciseSticker extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('today_exercise'.tr(), style: context.textTheme.titleLarge),
+              Text('weekly_exercise'.tr(), style: context.textTheme.titleLarge),
               const SizedBox(height: 6),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -617,8 +625,10 @@ class _ExerciseSticker extends ConsumerWidget {
               const SizedBox(height: 6),
               Text(
                 today.reached
-                    ? 'exercise_reached'.tr()
-                    : 'exercise_remaining'.tr(args: ['${today.remaining}']),
+                    ? 'weekly_exercise_reached'.tr()
+                    : 'weekly_exercise_remaining'.tr(
+                        args: ['${today.remaining}'],
+                      ),
                 style: context.textTheme.titleSmall?.copyWith(
                   color: const Color(0xFF3D4A5C),
                 ),
@@ -656,15 +666,26 @@ class _TodoPage extends ConsumerWidget {
                 'today_mission'.tr(),
                 style: context.textTheme.displaySmall?.copyWith(fontSize: 24),
               ),
-              const SizedBox(width: 10),
-              Text(
-                lines == null
-                    ? 'missions_loading'.tr()
-                    : 'missions_done_count'.tr(
-                        args: ['$done', '${lines.length}'],
+              const SizedBox(width: 8),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const EarlyAccessTag(),
+                    const AiCoachTag(),
+                    Text(
+                      lines == null
+                          ? 'missions_loading'.tr()
+                          : 'missions_done_count'.tr(
+                              args: ['$done', '${lines.length}'],
+                            ),
+                      style: context.textTheme.bodyLarge?.copyWith(
+                        color: AppPaletteC.muted,
                       ),
-                style: context.textTheme.bodyLarge?.copyWith(
-                  color: AppPaletteC.muted,
+                    ),
+                  ],
                 ),
               ),
             ],

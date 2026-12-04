@@ -11,9 +11,7 @@ import 'package:silversole/shared/pages/devices_page.dart';
 import 'package:silversole/core/utils/foot_load_balance.dart';
 import 'package:silversole/shared/pages/foot_check_result_page.dart';
 import 'package:silversole/shared/pages/foot_check_session_page.dart';
-import 'package:silversole/core/fitness/fitness_types.dart';
-import 'package:silversole/shared/pages/fitness/fitness_hub_page.dart';
-import 'package:silversole/shared/pages/fitness/fitness_test_page.dart';
+import 'package:silversole/shared/pages/ask/ask_routes.dart';
 import 'package:silversole/shared/pages/care/care_routes.dart';
 import 'package:silversole/shared/pages/friends/friends_routes.dart';
 import 'package:silversole/shared/pages/friends/nickname_setup_page.dart';
@@ -25,6 +23,7 @@ import 'package:silversole/shared/pages/sign_in_page.dart';
 import 'package:silversole/shared/pages/sign_up_page.dart';
 import 'package:silversole/shared/pages/subscription_page.dart';
 import 'package:silversole/shared/pages/app_icon_page.dart';
+import 'package:silversole/shared/pages/settings_page.dart';
 import 'package:silversole/shared/pages/theme_picker_page.dart';
 import 'package:silversole/shared/providers/auth_provider.dart';
 import 'package:silversole/shared/providers/friends_provider.dart';
@@ -66,17 +65,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           report: (state.extra as FootCheckReport?) ?? FootCheckReport.empty,
         ),
       ),
-      GoRoute(path: '/fitness', builder: (_, _) => const FitnessHubPage()),
-      GoRoute(
-        path: '/fitness/:test',
-        redirect: (_, state) =>
-            FitnessTest.fromWire(state.pathParameters['test']) == null
-            ? '/fitness'
-            : null,
-        builder: (_, state) => FitnessTestPage(
-          test: FitnessTest.fromWire(state.pathParameters['test'])!,
-        ),
-      ),
       GoRoute(path: '/my-devices', builder: (_, _) => const DevicesRoute()),
       GoRoute(
         path: '/firmware-update',
@@ -84,6 +72,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/shop', builder: (_, _) => const ShopRoute()),
       GoRoute(path: '/themes', builder: (_, _) => const ThemePickerPage()),
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
       GoRoute(path: '/app-icon', builder: (_, _) => const AppIconPage()),
       GoRoute(
         path: '/subscription',
@@ -97,6 +86,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       friendsRoute(enabled: friendsOn),
       careRoute(),
+      askRoute(),
       shareLinkRoute(enabled: friendsOn),
       GoRoute(
         path: '/game-webview',

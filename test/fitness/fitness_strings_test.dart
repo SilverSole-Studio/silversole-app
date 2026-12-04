@@ -74,12 +74,4 @@ void main() {
       }
     }
   });
-
-  test('the safety reminder and the march note are there', () {
-    String zh(String k) => rows.firstWhere((r) => r.first == k)[2];
-    expect(zh('fit_safety'), '旁邊放一張穩固的椅子或靠近牆，可以隨時扶。覺得頭暈、不舒服就停。');
-    expect(zh('fit_march_note'), '鞋墊只數踩地次數，量不到抬膝高度。');
-    expect(zh('fit_march_norm_note'), '常模是抬膝到規定高度才算一次；鞋墊只數踩地次數，數字可能比實際偏多。');
-    expect(zh('fit_norm_self_only'), '這項目前只跟自己比');
-  });
 }

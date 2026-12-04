@@ -86,7 +86,7 @@ Widget _body(BuildContext context, CoachCardData data) {
   );
 }
 
-/// "This week's practice" under the fitness entry card (classic looks).
+/// "This week's practice" under the 晨操紀錄 card (classic looks).
 class CoachCardView extends StatelessWidget {
   const CoachCardView({super.key, required this.data});
 

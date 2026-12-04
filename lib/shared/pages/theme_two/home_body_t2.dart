@@ -5,10 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:silversole/core/theme/theme.dart';
 import 'package:silversole/core/utils/useful_extension.dart';
 import 'package:silversole/shared/pages/daily_missions_bottom_modal.dart';
+import 'package:silversole/core/missions/weekly_missions.dart';
+import 'package:silversole/shared/providers/sole_calibration_provider.dart';
+import 'package:silversole/shared/providers/weekly_missions_provider.dart';
 import 'package:silversole/shared/providers/home_data_providers.dart';
-import 'package:silversole/shared/providers/home_tab_provider.dart';
 import 'package:silversole/shared/providers/last_foot_check_provider.dart';
 import 'package:silversole/shared/widgets/app_card.dart';
+import 'package:silversole/shared/widgets/early_access_tag.dart';
 import 'package:silversole/shared/widgets/home_hello.dart' show greetingName;
 import 'package:silversole/shared/widgets/foot_health_check_card.dart'
     show lastFootCheckDate;
@@ -55,10 +58,12 @@ class HomeBodyT2 extends ConsumerWidget {
                   _SectionTitle(icon: 'target', textKey: 'today_mission'),
                   SizedBox(height: 12),
                   _MissionBoard(),
+                  // user 12/3：記單日太壓迫，加週任務、做滿開寶箱給金幣。
                   SizedBox(height: 28),
-                  _SectionTitle(icon: 'flag', textKey: 'home_town_title'),
+                  _SectionTitle(icon: 'calendar', textKey: 'weekly_mission'),
                   SizedBox(height: 12),
-                  _TownGate(),
+                  _WeeklyBoard(),
+                  // 粗哥小鎮入口拿掉：跟底下「遊戲」分頁重複（user 12/3）。
                 ],
               ),
             ),
@@ -132,6 +137,10 @@ class FootCheckCardT2 extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final last = ref.watch(lastFootCheckProvider);
     final c = context.mascot;
+    // Keeps an eye on the soles' calibration while the app is open, and says
+    // here when one should be done (user 2026-12-03：第一次＋讀數怪才叫).
+    ref.watch(soleDriftWatcherProvider);
+    final need = ref.watch(soleCalibNeedProvider);
 
     return AppCard(
       weight: CardWeight.hero,
@@ -236,12 +245,22 @@ class FootCheckCardT2 extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  last == null
-                      ? 'foot_check_none_yet_hint'.tr()
-                      : 'foot_health_check_last'.tr(
-                          args: [lastFootCheckDate(context, last)],
+                  switch (need) {
+                    SoleCalibNeed.first => 'stand_calib_need_first'.tr(),
+                    SoleCalibNeed.again => 'stand_calib_need_again'.tr(),
+                    SoleCalibNeed.none =>
+                      last == null
+                          ? 'foot_check_none_yet_hint'.tr()
+                          : 'foot_health_check_last'.tr(
+                              args: [lastFootCheckDate(context, last)],
+                            ),
+                  },
+                  style: need == SoleCalibNeed.none
+                      ? context.textTheme.bodyLarge
+                      : context.textTheme.bodyLarge?.copyWith(
+                          color: c.flame,
+                          fontWeight: FontWeight.w700,
                         ),
-                  style: context.textTheme.bodyLarge,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -395,7 +414,12 @@ class _ExerciseStall extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(exerciseTodayProvider);
+    // 本週運動 (user 12/3：記單日太壓迫): this week's game minutes against the
+    // week's goal, not a daily target.
+    final week = ref.watch(weeklyProgressProvider);
+    final minutes = week.have[WeeklyGoal.minutes] ?? 0;
+    final goal = WeeklyGoal.minutes.need;
+    final reached = minutes >= goal;
     final c = context.mascot;
 
     return AppCard(
@@ -409,7 +433,7 @@ class _ExerciseStall extends ConsumerWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'today_exercise'.tr(),
+                'weekly_exercise'.tr(),
                 style: context.textTheme.titleMedium,
               ),
             ),
@@ -418,14 +442,11 @@ class _ExerciseStall extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                '${today.minutes}',
-                style: context.look.number(46, color: c.ink),
-              ),
+              Text('$minutes', style: context.look.number(46, color: c.ink)),
               const SizedBox(width: 2),
               Flexible(
                 child: Text(
-                  'exercise_goal_unit'.tr(args: ['${today.goal}']),
+                  'exercise_goal_unit'.tr(args: ['$goal']),
                   style: context.look.number(20, color: c.ink),
                   maxLines: 1,
                 ),
@@ -433,13 +454,17 @@ class _ExerciseStall extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
-          MascotProgressBar(value: today.fraction, height: 20, fill: c.gold),
+          MascotProgressBar(
+            value: (minutes / goal).clamp(0.0, 1.0),
+            height: 20,
+            fill: c.gold,
+          ),
           const Spacer(),
           const SizedBox(height: 8),
           Text(
-            today.reached
-                ? 'exercise_reached'.tr()
-                : 'exercise_remaining'.tr(args: ['${today.remaining}']),
+            reached
+                ? 'weekly_exercise_reached'.tr()
+                : 'weekly_exercise_remaining'.tr(args: ['${goal - minutes}']),
             style: _stallNote(context),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -466,10 +491,16 @@ class _SectionTitle extends StatelessWidget {
         children: [
           TownIcon(icon, size: 28),
           const SizedBox(width: 8),
-          Text(
-            textKey.tr(),
-            style: context.textTheme.headlineMedium?.copyWith(fontSize: 22),
+          Flexible(
+            child: Text(
+              textKey.tr(),
+              style: context.textTheme.headlineMedium?.copyWith(fontSize: 22),
+            ),
           ),
+          if (textKey == 'today_mission') ...[
+            const SizedBox(width: 10),
+            const EarlyAccessTag(),
+          ],
         ],
       ),
     );
@@ -512,13 +543,21 @@ class _MissionBoard extends ConsumerWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-                  child: Text(
-                    lines == null
-                        ? 'missions_loading'.tr()
-                        : 'missions_done_count'.tr(
-                            args: ['$done', '${lines.length}'],
-                          ),
-                    style: context.textTheme.titleMedium,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          lines == null
+                              ? 'missions_loading'.tr()
+                              : 'missions_done_count'.tr(
+                                  args: ['$done', '${lines.length}'],
+                                ),
+                          style: context.textTheme.titleMedium,
+                        ),
+                      ),
+                      // user 12/3：每日任務加「AI 智慧教練」牌子。
+                      const AiCoachTag(),
+                    ],
                   ),
                 ),
                 for (var i = 0; i < (lines?.length ?? 0); i++)
@@ -608,75 +647,204 @@ class _Note extends StatelessWidget {
   }
 }
 
-// ── The gate to the games ─────────────────────────────────────────────────
+// ── 週任務：五個目標、三個寶箱 ─────────────────────────────────────────────
 
-class _TownGate extends ConsumerWidget {
-  const _TownGate();
+/// This week's goals and the three chests of gold along a bar, the weekly
+/// quests of mobile games. A reached chest is opened with a tap; its gold goes
+/// to the games' wallet ([walletGrantsProvider]).
+class _WeeklyBoard extends ConsumerWidget {
+  const _WeeklyBoard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final week = ref.watch(weeklyProgressProvider);
+    final opened = ref.watch(walletGrantsProvider);
     final c = context.mascot;
+    final done = week.doneGoals;
+    final total = WeeklyGoal.values.length;
+
     return AppCard(
-      color: c.gold,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // An arched doorway with a picture of the town in it.
-          Container(
-            width: 120,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(60),
-                topRight: Radius.circular(60),
-                bottomLeft: Radius.circular(14),
-                bottomRight: Radius.circular(14),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'missions_done_count'.tr(args: ['$done', '$total']),
+                  style: context.textTheme.titleMedium,
+                ),
               ),
-              border: Border.all(color: c.line, width: 3),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: AspectRatio(
-              aspectRatio: 984 / 1200,
-              child: Image.asset(
-                'assets/mascot-assets/cards/card_hop.webp',
-                fit: BoxFit.cover,
+              Text(
+                'weekly_reset_hint'.tr(),
+                style: context.textTheme.bodyMedium?.copyWith(
+                  color: c.inkMuted,
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'home_town_headline'.tr(),
-                  style: context.textTheme.displaySmall?.copyWith(fontSize: 30),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'home_town_hint'.tr(),
-                  style: context.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 2,
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () => ref
-                        .read(homeTabProvider.notifier)
-                        .select(HomeTabNotifier.games),
-                    child: Text(
-                      'home_town_go'.tr(),
-                      style: context.textTheme.headlineMedium?.copyWith(
-                        fontSize: 22,
-                      ),
-                    ),
+          const SizedBox(height: 10),
+          MascotProgressBar(value: done / total, height: 16, fill: c.gold),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              for (var i = 0; i < weeklyChests.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _Chest(
+                    index: i,
+                    ready: week.openable.contains(i),
+                    opened: opened.has(WalletGrant.chestId(week.week, i)),
+                    left: weeklyChests[i].goals - done,
+                    onOpen: () => _open(context, ref, week, i),
                   ),
                 ),
               ],
+            ],
+          ),
+          const SizedBox(height: 14),
+          for (final g in WeeklyGoal.values)
+            _GoalLine(goal: g, have: week.have[g] ?? 0),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _open(
+    BuildContext context,
+    WidgetRef ref,
+    WeeklyProgress week,
+    int chest,
+  ) async {
+    final ok = await ref.read(walletGrantsProvider.notifier).open(week, chest);
+    if (!ok || !context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Image.asset('assets/mascot-assets/fx/fx_coin.webp', height: 72),
+        title: Text(
+          'weekly_chest_got_title'.tr(args: ['${weeklyChests[chest].gold}']),
+          textAlign: TextAlign.center,
+        ),
+        content: Text(
+          'weekly_chest_got_body'.tr(),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('friends_got_it'.tr()),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Chest extends StatelessWidget {
+  const _Chest({
+    required this.index,
+    required this.ready,
+    required this.opened,
+    required this.left,
+    required this.onOpen,
+  });
+
+  final int index;
+  final bool ready;
+  final bool opened;
+  final int left;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mascot;
+    final canOpen = ready && !opened;
+    final chest = weeklyChests[index];
+    return Semantics(
+      button: canOpen,
+      child: GestureDetector(
+        onTap: canOpen ? onOpen : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          decoration: BoxDecoration(
+            color: canOpen ? c.gold : (opened ? c.safeSoft : c.card),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: c.line, width: AppPaletteT2.outlineWidth),
+          ),
+          child: Column(
+            children: [
+              Opacity(
+                opacity: ready ? 1 : 0.45,
+                child: TownIcon(opened ? 'coin' : 'gift', size: 34),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'weekly_chest_gold'.tr(args: ['${chest.gold}']),
+                style: context.textTheme.titleSmall?.copyWith(color: c.ink),
+                maxLines: 1,
+              ),
+              Text(
+                opened
+                    ? 'weekly_chest_opened'.tr()
+                    : ready
+                    ? 'weekly_chest_ready'.tr()
+                    : 'weekly_chest_need'.tr(args: ['$left']),
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: c.ink,
+                  fontWeight: canOpen ? FontWeight.w800 : null,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GoalLine extends StatelessWidget {
+  const _GoalLine({required this.goal, required this.have});
+
+  final WeeklyGoal goal;
+  final int have;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mascot;
+    final done = have >= goal.need;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: done ? c.safe : Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: c.line, width: 2.5),
+            ),
+            child: done
+                ? const Icon(Icons.check_rounded, color: Colors.white, size: 22)
+                : null,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              goal.labelKey.tr(args: ['${goal.need}']),
+              style: context.textTheme.titleMedium?.copyWith(
+                color: done ? c.inkMuted : c.ink,
+              ),
+            ),
+          ),
+          Text(
+            '$have／${goal.need}',
+            style: context.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
             ),
           ),
         ],

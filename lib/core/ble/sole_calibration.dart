@@ -11,8 +11,12 @@ import 'dart:convert';
 /// where `slot` is `left`, `right`, `unknown` (a sole with no side yet and
 /// primary) or `other` (the non-primary one) — see [soleCalibSlot].
 
-/// How long a calibration stays valid: 7 days, as on the web side.
-const soleCalibValidity = Duration(days: 7);
+/// How long a calibration stays valid. No real limit (user 2026-12-03：為什麼
+/// 要 7 天校正): a sole needs calibrating again when it was put in a shoe
+/// differently, not when some days have passed — [SoleDriftWatch] notices
+/// that. Ten years only keeps the arithmetic finite; the web side
+/// (`calibValidMs`) uses the same.
+const soleCalibValidity = Duration(days: 3650);
 
 /// A clock set this far ahead of now is not believed (web: 60 s).
 const _futureSlack = Duration(seconds: 60);
@@ -157,7 +161,11 @@ Map<String, Object?>? composeSoleCalib(
     'offset': null,
     'feet': {
       for (final e in picked.entries)
-        e.key: {'base': e.value.c.base, 'ref': e.value.c.ref, 'id': e.value.key},
+        e.key: {
+          'base': e.value.c.base,
+          'ref': e.value.c.ref,
+          'id': e.value.key,
+        },
     },
   };
 }
@@ -171,3 +179,245 @@ String soleCalibScript(Map<String, Object?>? calib) =>
     'window.__ssCalib=${jsonEncode(calib)};'
     'if(window.SoleInput&&window.SoleInput.setCalib)'
     'window.SoleInput.setCalib(window.__ssCalib)';
+
+// ─── The one-minute stand as a calibration ────────────────────────────────
+// user 2026-12-03：校正只要一分鐘還可以順便量足壓. The 1-minute foot check
+// makes the same record the 健康站 makes, from the raw samples, with the web
+// side's rules (`calibCollector` in `engine/sole_input.js`, DEFAULTS):
+
+const _minSamples = 5; // calibMinSamples
+const _maxWobbleDeg = 8.0; // calibMaxWobbleDeg
+const _maxWobbleLoad = 0.5; // calibMaxWobbleLoad
+const _standShare = 0.5; // refStandShare
+const _minRef = 200.0; // minRef
+const _maxOffset = 0.21; // calibMaxOffset
+
+/// The sum of a sample's three pressure channels, as the web side takes it;
+/// null when the sample has fewer.
+double? pressureTotal(List<int> pressure) => pressure.length < 3
+    ? null
+    : (pressure[0] + pressure[1] + pressure[2]) * 1.0;
+
+/// Why the stand did not give a calibration.
+enum StandCalibFail {
+  /// No sole sent anything usable.
+  none,
+
+  /// The soles moved too much in every stretch of the minute.
+  shaky,
+
+  /// Both feet were there but the weight leaned clearly to one side.
+  offset,
+}
+
+/// Collects the raw samples of the one-minute stand and turns them into one
+/// [SoleCalib] per sole, the way the web page's `calibCollector` does over its
+/// few seconds. The minute is cut into [window]-long stretches from the end
+/// backwards, and the latest stretch steady enough is used: an elder settles
+/// in and may look round once, so the whole minute would rarely pass the
+/// web's wobble limits.
+class StandCalibCollector {
+  StandCalibCollector({this.window = const Duration(seconds: 10)});
+
+  final Duration window;
+  final _byKey = <String, List<({int t, double? pitch, double? total})>>{};
+
+  /// One raw sample of sole [key] at [tMs] (epoch ms).
+  void add(String key, int tMs, {double? pitch, required List<int> pressure}) {
+    final p = pitch != null && pitch.isFinite ? pitch : null;
+    _byKey.putIfAbsent(key, () => []).add((
+      t: tMs,
+      pitch: p,
+      total: pressureTotal(pressure),
+    ));
+  }
+
+  /// The calibrations made at [nowMs], by sole key, or why there are none.
+  /// [sideOf] tells which key is the left and which the right foot, for the
+  /// web's "leaning to one side" check; other keys are not compared.
+  ({Map<String, SoleCalib> calibs, StandCalibFail? fail}) result(
+    int nowMs, {
+    String? Function(String key)? sideOf,
+  }) {
+    final last = _byKey.values
+        .expand((l) => l)
+        .fold<int?>(null, (m, s) => m == null || s.t > m ? s.t : m);
+    if (last == null) return (calibs: const {}, fail: StandCalibFail.none);
+    final first = _byKey.values
+        .expand((l) => l)
+        .fold<int>(last, (m, s) => s.t < m ? s.t : m);
+    final w = window.inMilliseconds;
+    var sawOffset = false;
+    var sawData = false;
+    for (var end = last; end >= first; end -= w) {
+      final r = _stretch(end - w, end, nowMs, sideOf);
+      if (r.calibs.isNotEmpty) return r;
+      if (r.fail == StandCalibFail.offset) sawOffset = true;
+      if (r.fail != StandCalibFail.none) sawData = true;
+    }
+    return (
+      calibs: const {},
+      fail: sawOffset
+          ? StandCalibFail.offset
+          : sawData
+          ? StandCalibFail.shaky
+          : StandCalibFail.none,
+    );
+  }
+
+  ({Map<String, SoleCalib> calibs, StandCalibFail? fail}) _stretch(
+    int from,
+    int to,
+    int nowMs,
+    String? Function(String key)? sideOf,
+  ) {
+    final out = <String, SoleCalib>{};
+    final standing = <String, double>{};
+    for (final e in _byKey.entries) {
+      final xs = [
+        for (final s in e.value)
+          if (s.t > from && s.t <= to) s,
+      ];
+      final angles = [for (final s in xs) ?s.pitch];
+      final loads = [for (final s in xs) ?s.total];
+      double? base, ref;
+      if (angles.length >= _minSamples) {
+        if (_range(angles) > _maxWobbleDeg) {
+          return (calibs: const {}, fail: StandCalibFail.shaky);
+        }
+        base = _mean(angles);
+      }
+      if (loads.length >= _minSamples) {
+        final m = _mean(loads);
+        if (m > 0 && _range(loads) / m > _maxWobbleLoad) {
+          return (calibs: const {}, fail: StandCalibFail.shaky);
+        }
+        if (m / _standShare >= _minRef) {
+          ref = m / _standShare;
+          standing[e.key] = m;
+        }
+      }
+      if (base == null && ref == null) continue;
+      out[e.key] = SoleCalib(at: nowMs, axis: 'pitch', base: base, ref: ref);
+    }
+    if (out.isEmpty) return (calibs: const {}, fail: StandCalibFail.none);
+    if (sideOf != null) {
+      double? left, right;
+      for (final e in standing.entries) {
+        switch (sideOf(e.key)) {
+          case 'left':
+            left = e.value;
+          case 'right':
+            right = e.value;
+        }
+      }
+      if (left != null && right != null) {
+        final offset = -(left / (left + right) - 0.5);
+        if (offset.abs() > _maxOffset) {
+          return (calibs: const {}, fail: StandCalibFail.offset);
+        }
+      }
+    }
+    return (calibs: out, fail: null);
+  }
+}
+
+double _mean(List<double> xs) => xs.reduce((a, b) => a + b) / xs.length;
+
+double _range(List<double> xs) =>
+    xs.reduce((a, b) => a > b ? a : b) - xs.reduce((a, b) => a < b ? a : b);
+
+// ─── Noticing a calibration that no longer fits ───────────────────────────
+// user 2026-12-03：第一次＋讀數怪才叫. While the soles are worn, every quiet
+// stretch where a sole is plainly being stood on still is compared with its
+// calibration. A sole put back in a shoe differently tilts the other way, so
+// its standing angle moves away from the saved one.
+
+/// How long a quiet stretch is.
+const _quietWindow = Duration(seconds: 3);
+
+/// Fewest samples in a stretch (the soles send about 50 a second).
+const _quietMinSamples = 30;
+
+/// Standing still: the angle stays within this many degrees…
+const _quietAngleRange = 3.0;
+
+/// …the load within this share of its mean…
+const _quietLoadRange = 0.3;
+
+/// …and the load is about what this foot carried when calibrated (one foot
+/// of two standing ≈ `ref × 0.5`).
+const _standLow = 0.6, _standHigh = 1.6;
+
+/// Off by more than this many degrees counts against the calibration; within
+/// [_driftClearDeg] it counts for it again. The web side stops trusting the
+/// saved angle at 30°; this asks well before that. To be tuned on the soles.
+const driftWarnDeg = 12.0;
+const _driftClearDeg = 6.0;
+
+/// Stretches against it, each [_strikeGap] apart, before asking.
+const _strikesToWarn = 3;
+const _strikeGap = Duration(seconds: 20);
+
+/// Watches one phone's soles for calibrations that no longer fit; pure, the
+/// caller feeds the samples and the calibrations.
+class SoleDriftWatch {
+  final _buf = <String, List<({int t, double pitch, double total})>>{};
+  final _strikes = <String, int>{};
+  final _lastStrike = <String, int>{};
+
+  /// Feeds one sample of sole [key]; true when this sample made the sole's
+  /// calibration [calib] look wrong (once, until [reset]).
+  bool add(
+    String key,
+    int tMs, {
+    double? pitch,
+    required List<int> pressure,
+    SoleCalib? calib,
+  }) {
+    final total = pressureTotal(pressure);
+    if (calib == null ||
+        calib.base == null ||
+        calib.ref == null ||
+        calib.axis != 'pitch' ||
+        pitch == null ||
+        !pitch.isFinite ||
+        total == null) {
+      _buf.remove(key);
+      return false;
+    }
+    final buf = _buf.putIfAbsent(key, () => [])
+      ..add((t: tMs, pitch: pitch, total: total));
+    if (tMs - buf.first.t < _quietWindow.inMilliseconds) return false;
+    // A full stretch: judge it, then start the next one afresh.
+    final xs = [...buf];
+    buf.clear();
+    if (xs.length < _quietMinSamples) return false;
+    final loads = [for (final s in xs) s.total];
+    final angles = [for (final s in xs) s.pitch];
+    final m = _mean(loads);
+    final standing = calib.ref! * _standShare;
+    if (m < standing * _standLow || m > standing * _standHigh) return false;
+    if (_range(loads) / m > _quietLoadRange) return false;
+    if (_range(angles) > _quietAngleRange) return false;
+    final off = (_mean(angles) - calib.base!).abs();
+    if (off < _driftClearDeg) {
+      _strikes.remove(key);
+      return false;
+    }
+    if (off <= driftWarnDeg) return false;
+    final last = _lastStrike[key];
+    if (last != null && tMs - last < _strikeGap.inMilliseconds) return false;
+    _lastStrike[key] = tMs;
+    final n = (_strikes[key] ?? 0) + 1;
+    _strikes[key] = n;
+    return n == _strikesToWarn;
+  }
+
+  /// Forgets what was seen of [key] (after it was calibrated again).
+  void reset(String key) {
+    _buf.remove(key);
+    _strikes.remove(key);
+    _lastStrike.remove(key);
+  }
+}

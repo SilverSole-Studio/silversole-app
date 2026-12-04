@@ -54,9 +54,9 @@ void main() {
 
     expect(container.read(todayMissionPlanProvider).hasError, isTrue);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.widgetWithText(FilledButton, 'Go'), findsNWidgets(3));
-    expect(find.text('Measure foot pressure once'), findsOneWidget);
-    expect(find.text('3 left today'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Go'), findsNWidgets(4));
+    expect(find.text('Health check: Park morning exercise'), findsOneWidget);
+    expect(find.text('4 left today'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

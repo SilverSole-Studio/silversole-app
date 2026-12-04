@@ -48,7 +48,7 @@ void main() {
 
     // The figures are an example, and the panel says so before anything else.
     expect(find.byKey(GaitAnalysisPanelT2.sampleBannerKey), findsOneWidget);
-    expect(find.text('Sample data — not measured yet'), findsOneWidget);
+    expect(find.text('Demo — your own figures appear once you walk in your insoles'), findsOneWidget);
 
     expect(find.text('Walking ability'), findsOneWidget);
     expect(find.text('Walking stability'), findsOneWidget);

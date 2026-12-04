@@ -35,7 +35,10 @@ class CareMemberPage extends ConsumerWidget {
         child: data == null
             ? Center(
                 child: week.hasError
-                    ? Text('care_error'.tr(), style: context.textTheme.titleLarge)
+                    ? Text(
+                        'care_error'.tr(),
+                        style: context.textTheme.titleLarge,
+                      )
                     : const CircularProgressIndicator(),
               )
             : ListView(
@@ -52,9 +55,7 @@ class CareMemberPage extends ConsumerWidget {
                       CareAvatar(name: data.nickname, size: 64),
                       Expanded(
                         child: Text(
-                          'care_last_sync'.tr(
-                            args: [_ago(data.lastSyncAt)],
-                          ),
+                          'care_last_sync'.tr(args: [_ago(data.lastSyncAt)]),
                           style: context.textTheme.titleLarge,
                         ),
                       ),

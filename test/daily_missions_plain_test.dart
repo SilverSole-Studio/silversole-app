@@ -36,13 +36,19 @@ void main() {
       day: gaitDateKey(DateTime.now()),
       source: MissionPlanSource.rule,
       items: const [
+        MissionPlanItem('foot_check'),
         MissionPlanItem(
           'rhythm',
           focus: FocusArea.rhythm,
           proven: true,
           why: FindingExplanation(
             translationKey: 'explain_stride_cv_up',
-            args: {'value': '4.8', 'baseline': '3.1', 'diff': '1.7', 'weeks': '3'},
+            args: {
+              'value': '4.8',
+              'baseline': '3.1',
+              'diff': '1.7',
+              'weeks': '3',
+            },
             weeksKey: 'explain_weeks',
           ),
         ),

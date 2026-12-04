@@ -208,9 +208,9 @@ void main() {
 
     expect(_inCard(find.text('Foot pressure check')), findsOneWidget);
     expect(_inCard(find.text('Game exercise')), findsOneWidget);
-    expect(_inCard(find.text('Foot check result')), findsOneWidget);
+    expect(_inCard(find.text('Foot pressure result')), findsOneWidget);
     expect(_inCard(find.text('Overall')), findsNothing);
-    expect(_inCard(find.text('Very good')), findsOneWidget);
+    expect(_inCard(find.text('A little uneven')), findsOneWidget);
     expect(find.byKey(ActivityReportCard.noMedialKey), findsNothing);
     expect(_inCard(find.text('Forefoot 38%')), findsOneWidget);
     expect(_inCard(find.text('45% Lateral')), findsOneWidget);
