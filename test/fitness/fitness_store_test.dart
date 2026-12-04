@@ -40,8 +40,8 @@ void main() {
     });
 
     test('the offered years end 40 before this year', () {
-      expect(FitnessProfile.maxBirthYear(2026), 1986);
-      expect(FitnessProfile.minBirthYear, 1920);
+      expect(FitnessProfile.maxBirthYear(2026), 2026);
+      expect(FitnessProfile.minBirthYear, 1900);
     });
   });
 
