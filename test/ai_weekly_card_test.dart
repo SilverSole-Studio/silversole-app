@@ -211,7 +211,7 @@ void main() {
       await tester.ensureVisible(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.tap(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.pumpAndSettle();
-      expect(find.text('Privacy and data'), findsOneWidget);
+      // From the card only the AI question is asked.
       expect(find.byKey(const Key('ai_consent_ai')), findsOneWidget);
       await tester.tap(find.byKey(const Key('ai_consent_yes')));
       await tester.pumpAndSettle();
@@ -225,16 +225,8 @@ void main() {
       await tester.ensureVisible(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.tap(find.byKey(AiWeeklyCardBody.inviteKey));
       await tester.pumpAndSettle();
-      // 「兩個都不要」 turns both off, whatever the switches said.
-      await tester.ensureVisible(find.byKey(const Key('ai_consent_no')));
       await tester.tap(find.byKey(const Key('ai_consent_no')));
       await tester.pumpAndSettle();
-      expect(
-        (await SharedPreferences.getInstance()).getString(
-          LocalSavableKey.dataImproveConsent.value,
-        ),
-        'no',
-      );
       expect(shown(), _fallbackSentence);
       expect(find.byKey(AiWeeklyCardBody.inviteKey), findsNothing);
       expect(
@@ -260,48 +252,56 @@ void main() {
       );
     });
 
-    // ── The consent page: what is sent, where, why, and the way out ───────
+    // ── First open: one question a page, 「好」／「先不要」, the fine print
+    // behind 「了解更多」 ───────────────────────────────────────────────────
+    PrivacyChoice? got;
     content.value = ProviderScope(
       key: ValueKey(++mounts),
-      child: const AiConsentPage(),
+      child: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async =>
+              got = await showAiConsentPage(context, firstRun: true),
+          child: const Text('open'),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
-    for (final part in [
-      'AI weekly sentence',
-      'Help improve the analysis',
-      'no name or account',
-      'turned off any time',
-    ]) {
-      expect(
-        find.textContaining(part, skipOffstage: false),
-        findsWidgets,
-        reason: part,
-      );
-    }
-    // Both start on; the fine print on where it goes folds open.
-    expect(tester.widgetList<Switch>(find.byType(Switch)).map((s) => s.value), [
-      true,
-      true,
-    ]);
-    await tester.tap(find.text('More detail'));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 2'), findsOneWidget);
+    expect(find.byKey(const Key('ai_consent_close')), findsNothing);
+    expect(find.byType(Switch), findsNothing);
+    expect(find.textContaining('never your name or account'), findsOneWidget);
+    await tester.tap(find.text('Learn more'));
     await tester.pumpAndSettle();
     expect(
       find.textContaining('currently Google (Gemini)', skipOffstage: false),
       findsWidgets,
     );
-    // Two equal buttons: "Do not agree" is as easy to reach as "Agree".
-    expect(
-      find.widgetWithText(FilledButton, 'Agree and start'),
-      findsOneWidget,
-    );
-    expect(
-      find.widgetWithText(OutlinedButton, 'Turn both off'),
-      findsOneWidget,
-    );
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    // Two equal buttons: "Not now" is as easy to reach as "OK".
+    expect(find.widgetWithText(FilledButton, 'OK'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Not now'), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const Key('ai_consent_yes'))),
       tester.getSize(find.byKey(const Key('ai_consent_no'))),
     );
+    await tester.tap(find.byKey(const Key('ai_consent_yes')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 2'), findsOneWidget);
+    expect(find.byKey(const Key('ai_consent_improve')), findsOneWidget);
+    // Back returns to the first question, which can be answered again.
+    await tester.tap(find.byKey(const Key('privacy_back')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 2'), findsOneWidget);
+    expect(find.byKey(const Key('privacy_back')), findsNothing);
+    await tester.tap(find.byKey(const Key('ai_consent_yes')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 2'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('improve_consent_no')));
+    await tester.pumpAndSettle();
+    expect(got, (ai: true, improve: false));
     // None of the words the product does not use.
     for (final banned in ['treatment', 'diagnos', 'prescri']) {
       expect(

@@ -8,17 +8,17 @@ import 'package:silversole/shared/providers/ai_missions_provider.dart';
 import 'package:silversole/shared/providers/data_improve_consent_provider.dart';
 import 'package:silversole/shared/widgets/privacy_policy_link.dart';
 
-/// What the wearer chose on the privacy page.
-typedef PrivacyChoice = ({bool ai, bool improve});
+/// What the wearer chose. [improve] is null when it was not asked (the page
+/// opened from the AI card or the AI row only asks about AI).
+typedef PrivacyChoice = ({bool ai, bool? improve});
 
-/// 隱私與資料 (user 2026-12-04：要同意的太多，整併同一頁、照業界做法): the one
-/// page for everything optional the app sends, shown once when the app first
-/// opens. Each item is a switch, on to start with, that the wearer can turn
-/// off before agreeing; 「同意並開始」 saves the switches, 「都不要」 turns both
-/// off. Laid out the way Garmin, Huawei Health and Fitbit ask on first open;
-/// both can be changed later in 設定 › 隱私與資料.
+/// 隱私與資料 (user 2026-12-04：同意書不直覺，照業界一頁一問): one question a
+/// page, a picture, one line, and two equal buttons 「好」／「先不要」, the
+/// way Apple asks about analytics and Garmin about data on first open. The
+/// fine print sits behind 「了解更多」. On first open both questions are asked
+/// in turn; from the AI card or 設定 only the AI one.
 ///
-/// Null when it was not answered (only possible when [firstRun] is false).
+/// Null when it was closed without an answer (only when [firstRun] is false).
 Future<PrivacyChoice?> showAiConsentPage(
   BuildContext context, {
   bool firstRun = false,
@@ -36,7 +36,7 @@ Future<PrivacyChoice?> showAiConsentPage(
   );
 }
 
-/// Asks, and saves both answers. Returns the AI answer, or null when the page
+/// Asks, and saves the answers. Returns the AI answer, or null when the page
 /// was closed without one.
 Future<AiMissionsConsent?> askAiConsent(
   BuildContext context,
@@ -47,11 +47,13 @@ Future<AiMissionsConsent?> askAiConsent(
   if (choice == null) return null;
   final answer = choice.ai ? AiMissionsConsent.yes : AiMissionsConsent.no;
   await ref.read(aiMissionsConsentProvider.notifier).set(answer);
-  await ref.read(dataImproveConsentProvider.notifier).set(choice.improve);
+  if (choice.improve case final improve?) {
+    await ref.read(dataImproveConsentProvider.notifier).set(improve);
+  }
   return answer;
 }
 
-/// On first open: the privacy page, once, when the AI question was never
+/// On first open: the privacy questions, once, when the AI question was never
 /// answered. Before the reminder question, after any update prompt.
 Future<void> askPrivacyFirstTime(BuildContext context, WidgetRef ref) async {
   if (!ref.read(aiMissionsEnabledProvider)) return;
@@ -63,7 +65,8 @@ Future<void> askPrivacyFirstTime(BuildContext context, WidgetRef ref) async {
 class AiConsentPage extends StatefulWidget {
   const AiConsentPage({super.key, this.firstRun = false});
 
-  /// No close button and no back: the first-open page needs an answer.
+  /// Both questions, no close button and no back: the first open needs an
+  /// answer. Otherwise only the AI question, with a close button.
   final bool firstRun;
 
   @override
@@ -71,17 +74,48 @@ class AiConsentPage extends StatefulWidget {
 }
 
 class _AiConsentPageState extends State<AiConsentPage> {
-  bool _ai = true;
-  bool _improve = true;
+  /// The AI answer once given; then the page moves to the second question.
+  bool? _ai;
+
+  void _answer(bool yes) {
+    if (widget.firstRun && _ai == null) {
+      setState(() => _ai = yes);
+      return;
+    }
+    Navigator.of(context).pop<PrivacyChoice>(
+      widget.firstRun ? (ai: _ai!, improve: yes) : (ai: yes, improve: null),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final onImprove = widget.firstRun && _ai != null;
     return PopScope(
       canPop: !widget.firstRun,
+      // On the second question, back (the arrow or the phone's own) returns
+      // to the first; the first open still needs an answer to leave.
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && onImprove) setState(() => _ai = null);
+      },
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: Text('privacy_data_title'.tr()),
+          leading: onImprove
+              ? IconButton(
+                  key: const Key('privacy_back'),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  icon: const Icon(LucideIcons.arrowLeft),
+                  onPressed: () => setState(() => _ai = null),
+                )
+              : null,
+          title: widget.firstRun
+              ? Text(
+                  'privacy_step'.tr(args: [onImprove ? '2' : '1', '2']),
+                  style: context.textTheme.titleSmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                )
+              : null,
           actions: [
             if (!widget.firstRun)
               IconButton(
@@ -93,90 +127,84 @@ class _AiConsentPageState extends State<AiConsentPage> {
           ],
         ),
         body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    AppSpacing.base,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpacing.base,
-                    children: [
-                      Text(
-                        'privacy_data_lead'.tr(),
-                        style: context.textTheme.bodyLarge,
-                      ),
-                      _Choice(
-                        key: const Key('ai_consent_ai'),
-                        icon: LucideIcons.sparkles,
-                        title: 'privacy_ai_title'.tr(),
-                        body: 'privacy_ai_body'.tr(),
-                        detail: 'ai_consent_where'.tr(),
-                        value: _ai,
-                        onChanged: (v) => setState(() => _ai = v),
-                      ),
-                      _Choice(
-                        key: const Key('ai_consent_improve'),
-                        icon: LucideIcons.chartLine,
-                        title: 'data_improve_title'.tr(),
-                        body: 'privacy_improve_body'.tr(),
-                        value: _improve,
-                        onChanged: (v) => setState(() => _improve = v),
-                      ),
-                      Text(
-                        'privacy_data_change'.tr(),
-                        style: context.textTheme.bodyMedium?.copyWith(
-                          color: context.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          onPressed: () => openPrivacyPolicy(context),
-                          child: Text('privacy_policy'.tr()),
-                        ),
-                      ),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: onImprove
+                ? _Question(
+                    key: const Key('ai_consent_improve'),
+                    icon: LucideIcons.chartLine,
+                    title: 'privacy_improve_ask'.tr(),
+                    body: 'privacy_improve_short'.tr(),
+                    detail: [
+                      'privacy_improve_body'.tr(),
+                      'privacy_improve_free'.tr(),
                     ],
+                    yesKey: const Key('improve_consent_yes'),
+                    noKey: const Key('improve_consent_no'),
+                    onAnswer: _answer,
+                  )
+                : _Question(
+                    key: const Key('ai_consent_ai'),
+                    icon: LucideIcons.sparkles,
+                    title: 'ai_consent_heading'.tr(),
+                    body: 'privacy_ai_short'.tr(),
+                    detail: [
+                      'ai_consent_where'.tr(),
+                      'ai_consent_why'.tr(),
+                      'ai_consent_free'.tr(),
+                    ],
+                    yesKey: const Key('ai_consent_yes'),
+                    noKey: const Key('ai_consent_no'),
+                    onAnswer: _answer,
                   ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  AppSpacing.base,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.md,
-                  children: [
-                    FilledButton(
-                      key: const Key('ai_consent_yes'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56),
-                      ),
-                      onPressed: () => Navigator.of(
-                        context,
-                      ).pop<PrivacyChoice>((ai: _ai, improve: _improve)),
-                      child: Text('privacy_agree_start'.tr()),
-                    ),
-                    OutlinedButton(
-                      key: const Key('ai_consent_no'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56),
-                      ),
-                      onPressed: () => Navigator.of(
-                        context,
-                      ).pop<PrivacyChoice>((ai: false, improve: false)),
-                      child: Text('privacy_decline_all'.tr()),
-                    ),
-                  ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One question: a picture, the question, one line, 「了解更多」, and two
+/// equal buttons.
+class _Question extends StatelessWidget {
+  const _Question({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.detail,
+    required this.yesKey,
+    required this.noKey,
+    required this.onAnswer,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+  final List<String> detail;
+  final Key yesKey;
+  final Key noKey;
+  final ValueChanged<bool> onAnswer;
+
+  void _more(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.md,
+            children: [
+              Text(title, style: sheetContext.textTheme.titleMedium),
+              for (final d in detail)
+                Text(d, style: sheetContext.textTheme.bodyLarge),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => openPrivacyPolicy(sheetContext),
+                  child: Text('privacy_policy'.tr()),
                 ),
               ),
             ],
@@ -185,74 +213,87 @@ class _AiConsentPageState extends State<AiConsentPage> {
       ),
     );
   }
-}
-
-/// One optional item: what it does in a line, the fine print folded under
-/// it, and its switch.
-class _Choice extends StatelessWidget {
-  const _Choice({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.body,
-    required this.value,
-    required this.onChanged,
-    this.detail,
-  });
-
-  final IconData icon;
-  final String title;
-  final String body;
-  final String? detail;
-  final bool value;
-  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final muted = context.colorScheme.onSurfaceVariant;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.base),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppSpacing.sm,
-          children: [
-            Row(
-              spacing: AppSpacing.md,
-              children: [
-                Icon(icon, color: context.accent),
-                Expanded(
-                  child: Text(title, style: context.textTheme.titleMedium),
-                ),
-                Switch(value: value, onChanged: onChanged),
-              ],
-            ),
-            Text(body, style: context.textTheme.bodyLarge),
-            if (detail case final d?)
-              Theme(
-                data: Theme.of(
-                  context,
-                ).copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  childrenPadding: EdgeInsets.zero,
-                  title: Text(
-                    'privacy_more'.tr(),
-                    style: context.textTheme.labelLarge?.copyWith(color: muted),
-                  ),
-                  children: [
-                    Text(
-                      d,
-                      style: context.textTheme.bodyMedium?.copyWith(
-                        color: muted,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.base,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.base,
+                children: [
+                  const SizedBox(height: AppSpacing.xl),
+                  Center(
+                    child: Container(
+                      width: 112,
+                      height: 112,
+                      decoration: BoxDecoration(
+                        color: context.accent.withValues(alpha: 0.18),
+                        shape: BoxShape.circle,
                       ),
+                      child: Icon(icon, size: 56, color: context.accent),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: context.textTheme.headlineSmall,
+                  ),
+                  Text(
+                    body,
+                    textAlign: TextAlign.center,
+                    style: context.textTheme.bodyLarge,
+                  ),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => _more(context),
+                      child: Text('privacy_learn_more'.tr()),
+                    ),
+                  ),
+                ],
               ),
-          ],
-        ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.md,
+            children: [
+              FilledButton(
+                key: yesKey,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                ),
+                onPressed: () => onAnswer(true),
+                child: Text('privacy_yes'.tr()),
+              ),
+              OutlinedButton(
+                key: noKey,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(56),
+                ),
+                onPressed: () => onAnswer(false),
+                child: Text('privacy_not_now'.tr()),
+              ),
+              Text(
+                'privacy_change_later'.tr(),
+                textAlign: TextAlign.center,
+                style: context.textTheme.bodyMedium?.copyWith(color: muted),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
