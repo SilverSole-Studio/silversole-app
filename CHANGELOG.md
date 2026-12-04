@@ -2,47 +2,47 @@
 
 ## Unreleased
 
-更新內容:
-
-- iPad 可橫向使用，開啟「幕前調度」時畫面也能正常展開；手機仍維持直向。
-- 步態頁最上面多一句「這週跟平常比」的話：同意後由 AI 每週寫一次，沒同意或沒網路時用 App 的固定句型。點開可看三行白話。
-- 「設定」多一個「AI 功能」開關和一頁說明（送什麼、送去哪、用來做什麼），每日任務與每週一句話共用，隨時可以關掉。
-- 步態頁最下面可以看每週趨勢：近 4 週或近 12 週，六項數字各一張折線，灰色是自己前幾週的平常範圍。
-
-Updates:
-
-- iPad now rotates to landscape and displays correctly with Stage Manager; phones stay portrait.
-- The gait tab opens with a one-line weekly note against your own usual: written by AI once a week after you agree, or by the app's fixed wording otherwise. Tap it for three plain lines.
-- Settings has an AI features switch and a page saying what is sent, where it goes and what it is for; daily missions and the weekly note share it and it can be turned off any time.
-- The bottom of the gait tab opens week-by-week trends: the last 4 or 12 weeks, one line for each of six figures, with your own usual range in grey.
-
 ## v1.13.7
 
 更新內容:
 
-- 支援 iPad 全螢幕。
-- 好友對戰邀請：對方剛婉拒時，會顯示多久後可以再邀請。
-- 遊戲裡按返回鍵：先暫停，再按一次回到車庫或小鎮，不會再跳到別的頁面。
-- 在小鎮裡做農事時按返回鍵，只會關掉農事畫面。
-- 步態分析（測試中）：穿著鞋墊走路，會累積全天的步態資料。
-- AI 教練每日任務：每天依你的狀況排好今天要做的運動，到時間會提醒你。
-- AI 週報：每週整理一次你的步數、運動和進步的地方。
-- 更省電：遊戲和小鎮沒在動的時候少耗電，切到別的頁面會暫停畫面。
-- 健康站校正鞋墊：校正一次會記住 7 天，玩遊戲時直接用，不用每次重新站好。
+- 報告分成三頁：總覽、活力步態、足壓分佈。總覽可以切換週、月、90 天、一年，看每天步數，還有走路節奏、左右平衡跟前一段比起來怎麼樣。
+- AI 教練每日任務：每天排好四個任務（足壓健檢加三款遊戲），到時間會提醒你。
+- 週任務：每週五個目標，完成越多開越多寶箱、拿金幣；哪天沒做，這週還能補。
+- 公園晨操：加入坐下站起、單腳站，鞋墊會自動判斷動作，報告裡看得到每次的紀錄。
+- 一分鐘鞋墊校正加足壓檢測：校正一次就一直有效，只有鞋墊讀數偏掉時才會請你重做。
+- 每週一句話：步態頁最上面用一句話說這週跟你自己平常比起來怎麼樣，點開還有三行白話說明。
+- 問銀足：常見問題點一下就看得到答案，不用網路。
+- 第一次打開 App，一頁看完「隱私與資料」：AI 每週一句話、幫忙改進分析兩個開關，不要的可以關，之後隨時在設定裡改。
+- 「我的」重新整理，新增「設定」頁：文字大小、每日提醒、隱私與資料、帳號都在這裡。
+- 出生年改用滾輪選，填好出生年和性別就能對照同齡參考範圍。
+- 步態分析（搶先體驗）：穿著鞋墊走路，會累積全天的步態資料，可以看每週和一整年的變化。
+- 每種外觀都用得到這些新功能；粗哥外觀換成暖米色底。
+- 支援 iPad 全螢幕和橫向，手機維持直向。
 - 加入機構時，可以選擇把健康資料分享給機構的照服員，隨時可以關掉。
+- 好友對戰邀請：對方剛婉拒時，會顯示多久後可以再邀請。
+- 返回鍵：遊戲裡先暫停，再按一次回到車庫或小鎮；小鎮做農事時只會關掉農事畫面。
+- 更省電：遊戲和小鎮沒在動的時候少耗電，切到別的頁面會暫停畫面。
 
 Updates:
 
-- Full-screen support on iPad.
-- Friend match invites: if your friend just declined, you'll see when you can invite again.
-- Back button in games: the first press pauses, the second takes you back to the garage or town instead of an unrelated page.
-- Back button during a farm chore in the town now just closes the chore.
-- Gait analysis (beta): walking with the insoles builds up all-day gait data.
-- AI coach daily missions: a daily exercise plan based on how you're doing, with a reminder when it's time.
-- AI weekly report: a weekly summary of your steps, workouts and progress.
-- Better battery life: games and the town use less power when idle and pause when you switch pages.
-- Insole calibration at the health station: calibrate once and it's remembered for 7 days, so games start right away.
+- The report now has three pages: Overview, Gait and Foot pressure. The overview switches between week, month, 90 days and a year, showing daily steps and how your walking rhythm and left-right balance compare with the period before.
+- AI coach daily missions: four missions a day (a foot pressure check and three games), with a reminder when it's time.
+- Weekly missions: five goals a week; the more you finish, the more chests open with gold. A missed day can still be made up within the week.
+- Park morning exercise: sit-to-stand and one-leg stand, with the insoles telling each move; every session shows up in your report.
+- One-minute insole calibration and foot pressure check: calibrate once and it stays valid; you're only asked again if the readings drift.
+- A line a week: the top of the gait tab says in one sentence how this week compares with your own usual, with three plain lines behind it.
+- Ask SilverSole: tap a common question to see its answer, no connection needed.
+- On first open, one Privacy and data page: switches for the weekly AI line and for helping improve the analysis. Turn off what you don't want and change it later in Settings.
+- Me has been tidied up, with a new Settings page for text size, daily reminders, privacy and data, and your account.
+- Birth year is now picked on a wheel; fill in birth year and sex to compare with a same-age reference range.
+- Gait analysis (early access): walking with the insoles builds up all-day gait data, with weekly and year-long trends.
+- Every look gets these features; the Cuge look now has a warm paper background.
+- Full-screen and landscape on iPad; phones stay portrait.
 - When joining an organization, you can choose to share your health data with its caregivers, and turn it off anytime.
+- Friend match invites: if your friend just declined, you'll see when you can invite again.
+- Back button: in games the first press pauses and the second returns to the garage or town; during a farm chore in town it just closes the chore.
+- Better battery life: games and the town use less power when idle and pause when you switch pages.
 
 ## v1.13.6
 
