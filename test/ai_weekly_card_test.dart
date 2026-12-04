@@ -291,6 +291,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2 of 2'), findsOneWidget);
     expect(find.byKey(const Key('ai_consent_improve')), findsOneWidget);
+    // Back returns to the first question, which can be answered again.
+    await tester.tap(find.byKey(const Key('privacy_back')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 2'), findsOneWidget);
+    expect(find.byKey(const Key('privacy_back')), findsNothing);
+    await tester.tap(find.byKey(const Key('ai_consent_yes')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 2'), findsOneWidget);
     await tester.tap(find.byKey(const Key('improve_consent_no')));
     await tester.pumpAndSettle();
     expect(got, (ai: true, improve: false));

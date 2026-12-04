@@ -92,9 +92,22 @@ class _AiConsentPageState extends State<AiConsentPage> {
     final onImprove = widget.firstRun && _ai != null;
     return PopScope(
       canPop: !widget.firstRun,
+      // On the second question, back (the arrow or the phone's own) returns
+      // to the first; the first open still needs an answer to leave.
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && onImprove) setState(() => _ai = null);
+      },
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
+          leading: onImprove
+              ? IconButton(
+                  key: const Key('privacy_back'),
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  icon: const Icon(LucideIcons.arrowLeft),
+                  onPressed: () => setState(() => _ai = null),
+                )
+              : null,
           title: widget.firstRun
               ? Text(
                   'privacy_step'.tr(args: [onImprove ? '2' : '1', '2']),
