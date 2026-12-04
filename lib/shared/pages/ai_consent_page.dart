@@ -124,7 +124,7 @@ class _AiConsentPageState extends State<AiConsentPage> {
                     body: 'privacy_improve_short'.tr(),
                     detail: [
                       'privacy_improve_body'.tr(),
-                      'ai_consent_improve'.tr(),
+                      'privacy_improve_free'.tr(),
                     ],
                     yesKey: const Key('improve_consent_yes'),
                     noKey: const Key('improve_consent_no'),

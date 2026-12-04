@@ -1111,6 +1111,7 @@ privacy_improve_body,Your gait and foot-pressure figures with name and account r
 privacy_ai_short,Only a summary of your walking is sent and never your name or account.,只送走路摘要，不送姓名、帳號。
 privacy_improve_ask,Help make the analysis more accurate?,幫忙把分析做得更準？
 privacy_improve_short,With your name and account removed your walking figures help improve the analysis.,去掉姓名、帳號後，用你的走路數字改進分析。
+privacy_improve_free,Everything works the same if you leave this off.,不開也一樣能正常使用。
 privacy_learn_more,Learn more,了解更多
 privacy_yes,OK,好
 privacy_not_now,Not now,先不要
